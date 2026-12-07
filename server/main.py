@@ -47,6 +47,7 @@ FREE_EDITS = int(os.environ.get("FREE_EDITS", "3"))
 # тогда API вызывается с другого адреса. Список адресов страницы через запятую.
 CORS_ORIGINS = [o.strip().rstrip("/") for o in os.environ.get("CORS_ORIGINS", "https://raimtriger.github.io").split(",") if o.strip()]
 DEV =os.environ.get("EDITS_DEV") == "1"            # локальные тесты без Telegram
+AUTO_ASR = os.environ.get("EDITS_AUTO_ASR") == "1"  # авто-распознавание текста при загрузке; по умолчанию выключено: строки берём из текста, время ставит артист тапами
 FAKE_ASR = os.environ.get("EDITS_FAKE_ASR") == "1"  # тесты без модели распознавания
 MAX_TRACKS = 3          # треков на пользователя (кроме основателя): сервер маленький
 MAX_UPLOAD = 80 * 1024 * 1024
@@ -257,6 +258,7 @@ def track_json(t: sqlite3.Row) -> dict:
             "duration": t["duration"], "frag_start": t["frag_start"], "frag_end": t["frag_end"],
             "lines": json.loads(t["lines"]) if t["lines"] else [],
             "instrumental": bool(t["instrumental"]),
+            "needs_tap": bool(t["lines"]) and any(l.get("fb") for l in json.loads(t["lines"])),
             "cover_url": f"api/tracks/{t['id']}/cover?v={int(Path(t['cover']).stat().st_mtime)}"
             if t["cover"] and Path(t["cover"]).exists() else None}
 
@@ -753,6 +755,8 @@ def make_edit(body: EditIn, u=Depends(current_user)):
     t = q("SELECT * FROM tracks WHERE id=? AND user_id=?", (body.track_id, u["id"]), one=True)
     if not t or t["status"] != "ready":
         raise HTTPException(400, "трек ещё не готов")
+    if t["lines"] and any(l.get("fb") for l in json.loads(t["lines"])):
+        raise HTTPException(400, "сначала расставь строки тапами: открой трек и нажми «Расставить строки тапами»")
     cover_params = {}
     if body.kind == "cover":
         if not (t["cover"] and Path(t["cover"]).exists()):
@@ -916,6 +920,23 @@ def process_track(t: sqlite3.Row):
                                    f"({fs:.0f}–{fe:.0f} с). Можно сдвинуть рамку и монтировать.", with_app_button=True)
         return
     lyr = [l.strip() for l in (t["lyrics"] or "").splitlines() if l.strip()]
+    if lyr and not AUTO_ASR and not FAKE_ASR:
+        # без распознавания: строки = текст артиста, времена-заглушки (fb), расставляются тапами в аппке
+        lines = [{"text": x[:200], "start": round(i * 3.0, 2), "end": round(i * 3.0 + 2.5, 2), "chorus": False, "fb": True}
+                 for i, x in enumerate(lyr)]
+        chl = align.find_chorus_lyrics(lines)
+        if chl:
+            a, b, occ = chl
+            n = b - a + 1
+            for i, l in enumerate(lines):
+                l["chorus"] = any(o <= i < o + n for o in occ)
+        fs, fe = 0.0, min(dur, 28.0)
+        q("UPDATE tracks SET lines=?, frag_start=?, frag_end=?, duration=?, status='ready' WHERE id=?",
+          (json.dumps(lines, ensure_ascii=False), fs, fe, dur, t["id"]))
+        chat = tg_of(t["user_id"])
+        if bot and chat:
+            bot.send_message(chat, f"«{t['title']}» загружен. Открой трек в аппке и расставь строки тапами: слушаешь и жмёшь, когда строка началась. Это минута, после этого можно монтировать.", with_app_button=True)
+        return
     if FAKE_ASR:
         words, segs = align.fake_transcribe(t["lyrics"] or "ля ля ля", dur)
     else:
@@ -1072,7 +1093,7 @@ def daily_tick():
         # трек, на который эдитов меньше всего (чтобы по кругу шли разные), среди готовых
         sel = cfg["tracks"]
         marks = ",".join("?" * len(sel))
-        t = q(f"""SELECT t.* FROM tracks t WHERE t.user_id=? AND t.status='ready' {"AND t.id IN (" + marks + ")" if sel else ""}
+        t = q(f"""SELECT t.* FROM tracks t WHERE t.user_id=? AND t.status='ready' AND COALESCE(t.lines,'') NOT LIKE '%"fb": true%' {"AND t.id IN (" + marks + ")" if sel else ""}
                  ORDER BY (SELECT COUNT(*) FROM edits e WHERE e.track_id=t.id), t.created DESC LIMIT 1""", (u["id"], *sel), one=True)
         if not t:
             continue

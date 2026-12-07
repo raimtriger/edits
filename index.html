@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0B0B0C">
+<meta name="theme-color" content="#FFC60A">
 <title>LUDUS EDITS</title>
 <script src="tg.js"></script>
 <link rel="preload" as="font" type="font/woff" href="fonts/web/unbounded-400.woff" crossorigin>
@@ -143,18 +143,6 @@ nav button.on{color:var(--fg)} nav button.on i{background:var(--acc)}
 .links a{padding:14px 16px;display:flex;justify-content:space-between;border-bottom:1px solid var(--card2)}
 .links a:last-child{border:0}
 
-/* интро */
-#intro{position:fixed;inset:0;background:#0B0B0C;z-index:50;transition:opacity .6s ease;overflow:hidden}
-#introSvg{position:absolute;inset:0;width:100%;height:100%;display:block}
-#introPhr{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 32px;gap:18px;pointer-events:none}
-#introPhr p{margin:0;font-family:var(--display);font-weight:500;font-size:clamp(26px,8vw,38px);line-height:1.15;letter-spacing:-.02em;opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s ease}
-#introPhr p.show{opacity:1;transform:none}
-#introPhr p.acc{color:var(--acc)}
-#introSkip{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:11px 22px;border:0;border-radius:999px;background:rgba(255,255,255,.1);color:#d6d6da;font:600 14px var(--body);letter-spacing:.01em;cursor:pointer;opacity:0;animation:skipIn .5s ease .7s forwards;-webkit-tap-highlight-color:transparent}
-#introSkip:active{background:rgba(255,255,255,.18)}
-@keyframes skipIn{to{opacity:1}}
-#intro.out{opacity:0;pointer-events:none}
-
 body.live .demo-only{display:none!important}
 .live-only{display:none!important}
 body.live .live-only{display:flex!important}
@@ -184,19 +172,74 @@ textarea{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--
 input[type=range]{accent-color:var(--acc)}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--fg);color:#0B0B0C;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.25s;z-index:60;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1;transform:translateX(-50%)}
+
+/* ===== тема «Бумага»: #FAFAF7 · #111 · жёлтый, рамки 2px, жёсткие тени ===== */
+:root{--bg:#FAFAF7;--card:#FAFAF7;--card2:#EFEEE8;--line:#111;--fg:#111;--mute:#555;--mute2:#777;--acc:#FFC60A;--chorus:#FFC60A}
+.ni{width:22px;height:22px;display:block}
+.h1{font-weight:700;font-size:30px;line-height:1.1;letter-spacing:-.02em;align-self:flex-start;background:linear-gradient(transparent 58%,var(--acc) 58%);padding:0 4px;margin-left:-4px}
+.lbl,.tml{color:#555}
+.card,.track,.ln,.pk,.plan,.wave,.sty,.fmt,.chip,.tog,.pill,.back,.btn.dark,.inp,textarea,.upload{border:2px solid #111;border-radius:6px}
+.btn{border-radius:6px}
+.btn.acc{background:var(--acc);color:#111;border:2px solid #111;box-shadow:4px 4px 0 #111}
+.btn.acc:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #111}
+.btn.dark{background:var(--bg)}
+.cover{border:2px solid #111;border-radius:4px;background:var(--acc)}
+.chip{height:40px}
+.chip.on,.plan.on,.sty.on{background:var(--acc);border-color:#111;color:#111}
+.sty.on,.plan.on,.tog.on{box-shadow:4px 4px 0 #111}
+.seg{padding:0;gap:0;border:2px solid #111;border-radius:0;background:var(--bg)}
+.seg button{border-radius:0;color:#777;height:44px}
+.seg button.on{background:#111;color:var(--acc);font-weight:700}
+.tog.on{background:var(--acc);color:#111}
+.fmt{color:#555}.fmt.on{background:var(--acc);border-color:#111}.fmt.on i,.fmt.on b{color:#111}
+.upload{border-style:dashed;background:transparent}
+.track{box-shadow:none}
+.wave span{background:#CFCEC6}.wave span.c{background:#111}
+.ln.ch .t{color:#111;font-weight:800;background:var(--acc);padding:0 3px}
+.ln button{background:var(--card2);border:2px solid #111;border-radius:4px}
+.bdg{border:2px solid #111;background:var(--bg);color:#111}.bdg.ok{background:#111;color:var(--acc)}
+.prog{border:2px solid #111;height:10px;border-radius:0;background:var(--bg)}.prog b{background:var(--acc)}
+.box{border-color:#111;border-radius:4px}.pk.on .box{background:#111;border-color:#111}.pk.on .box svg{stroke:var(--acc)}
+.step i{border-color:#999}.step.run i{border-color:#111;border-top-color:transparent}.step.ok i{background:#111;border-color:#111}
+.dot{background:#111}
+.mkh b{background:#111;color:var(--acc);border-radius:0}
+#pickBtn{border-color:#111!important}
+#fragWave i{background:#CFCEC6}#fragWave i.in{background:#111}
+#fragSel{border-color:#111;background:rgba(255,198,10,.22);border-radius:4px}
+#fragSel .fh{background:#111}#fragSel .fh::after{background:var(--acc)}
+#fragHead{background:#111;box-shadow:none}
+.links a{border-bottom:2px solid #111}
+input[type=range]{accent-color:#111}
+#toast{background:#111;color:var(--acc);border-radius:6px}
+nav{height:74px;background:var(--bg);border-top:2px solid #111;grid-template-columns:repeat(3,1fr)}
+nav button{color:#777;font-weight:600;gap:4px}
+nav button svg{order:-1}nav button i{order:1;width:28px;height:6px;border-radius:0;margin-top:1px}
+nav button.on{color:#111;font-weight:700}nav button.on i{background:var(--acc)}
+[style*="color:var(--acc)"]:not(.btn):not(#spGo){color:#111!important;background:var(--acc);padding:0 4px;align-self:flex-start}
+/* старт */
+#splash{position:fixed;inset:0;z-index:90;background:#FFC60A;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;transition:opacity .45s,transform .45s}
+#splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
+#spTop{position:absolute;top:calc(28px + env(safe-area-inset-top));left:24px;right:24px;display:flex;justify-content:space-between;font:700 13px var(--display);letter-spacing:.06em}
+#spLogo{height:min(52vh,440px);width:auto;overflow:visible;touch-action:manipulation}
+#spLogo .bl{fill:rgba(17,17,17,.07);pointer-events:all;stroke:#111;stroke-width:7;stroke-dasharray:22 14;cursor:pointer;transition:fill .15s;transform-box:fill-box;transform-origin:center}
+#spLogo .bl.on{fill:#111;stroke-dasharray:none;animation:pop .28s ease}
+@keyframes pop{40%{transform:scale(1.07)}}
+#splash.full #spLogo .bl{animation:pop .5s ease}
+#spHint{margin:0;font:500 15px var(--body);text-align:center;min-height:22px}
+#spGo{height:60px;padding:0 44px;background:#111;color:var(--acc);font:700 20px var(--display);border:2px solid #111;box-shadow:5px 5px 0 #FAFAF7;opacity:0;pointer-events:none;transform:translateY(8px);transition:.25s}
+#spGo.show{opacity:1;pointer-events:auto;transform:none}
+#spSkip{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom));font:600 14px var(--body);padding:10px 18px;text-decoration:underline;text-underline-offset:4px}
 </style>
 </head>
 <body>
 
-<!-- ИНТРО -->
-<div id="intro" role="dialog" aria-label="Приветствие">
-  <svg id="introSvg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
-  <div id="introPhr">
-    <p>Ты артист?</p>
-    <p>Уже надоело монтировать контент?</p>
-    <p class="acc">Мы готовы помочь!</p>
-  </div>
-  <button id="introSkip" type="button">Пропустить</button>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-tracks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 18V5H20V16"/><rect x="3" y="14" width="6" height="6" fill="currentColor"/><rect x="14" y="13" width="6" height="6" fill="currentColor"/></symbol><symbol id="i-studio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="4" width="18" height="16"/><path d="M10 9V15L15 12Z" fill="currentColor"/></symbol><symbol id="i-profile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="8" y="3" width="8" height="8"/><path d="M4 21V16H20V21"/></symbol><symbol id="i-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 4V20M4 12H20"/></symbol><symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 16V4M6 10L12 4L18 10M4 20H20"/></symbol><symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 4V16M6 10L12 16L18 10M4 20H20"/></symbol><symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 15V3M7 8L12 3L17 8M5 12V21H19V12"/></symbol><symbol id="i-tap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><rect x="9" y="9" width="6" height="6" fill="currentColor"/></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 4V20L19 12Z" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="6" y="4" width="4" height="16" fill="currentColor"/><rect x="14" y="4" width="4" height="16" fill="currentColor"/></symbol><symbol id="i-skip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5L16 12L5 19Z" fill="currentColor"/><path d="M20 5V19"/></symbol><symbol id="i-rewind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M19 5L8 12L19 19Z" fill="currentColor"/><path d="M4 5V19"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12L10 18L20 6"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5L19 19M19 5L5 19"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M20 12H5M11 5L4 12L11 19"/></symbol><symbol id="i-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 4L17 12L9 20"/></symbol><symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 7H21M3 17H21"/><rect x="13" y="3" width="5" height="8" fill="currentColor"/><rect x="6" y="13" width="5" height="8" fill="currentColor"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="4" y="11" width="16" height="10"/><path d="M8 11V4H16V11"/></symbol><symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6H21M9 6V3H15V6M6 6V21H18V6M10 10V17M14 10V17"/></symbol><symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 20L5 15L16 4L20 8L9 19Z"/></symbol><symbol id="i-animation" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="12" height="12"/><rect x="9" y="9" width="12" height="12" fill="currentColor"/></symbol><symbol id="i-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 2L5 14H11L10 22L19 9H13Z" fill="currentColor"/></symbol><symbol id="i-lines" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6H21M3 12H14M3 18H18"/></symbol><symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><path d="M12 7V12H16"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><path d="M12 11V17M12 7V8"/></symbol><symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 11L21 3L14 21L11 13Z"/></symbol><symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 18V5H20V16"/><rect x="3" y="14" width="6" height="6" fill="currentColor"/></symbol></svg><!-- СТАРТОВЫЙ ЭКРАН: закрашиваем блоки логотипа -->
+<div id="splash" role="dialog" aria-label="Старт">
+  <div id="spTop"><span>LUDUS EDITS</span><span id="spCnt">0 / 6</span></div>
+  <svg id="spLogo" viewBox="-20 -20 463 946" aria-label="Логотип LE"><rect class="bl" data-i="0" x="0" y="0" width="142" height="777"/><rect class="bl" data-i="1" x="0" y="777" width="423" height="129"/><rect class="bl" data-i="2" x="178" y="0" width="120" height="759"/><rect class="bl" data-i="3" x="298" y="0" width="124" height="108"/><rect class="bl" data-i="4" x="298" y="320" width="124" height="108"/><rect class="bl" data-i="5" x="298" y="651" width="124" height="108"/></svg>
+  <p id="spHint">Тапай по буквам, закрась все</p>
+  <button id="spGo" type="button">Поехали!</button>
+  <button id="spSkip" type="button">Пропустить</button>
 </div>
 
 <div id="tapOv" style="display:none;position:fixed;inset:0;z-index:80;background:var(--bg);flex-direction:column;padding:18px 16px;gap:14px">
@@ -219,7 +262,7 @@ input[type=range]{accent-color:var(--acc)}
 <main>
 
 <!-- СЕГОДНЯ -->
-<section class="screen on" data-s="home">
+<section class="screen" data-s="home">
   <div class="row" style="justify-content:space-between">
     <div style="font-family:var(--display);font-weight:500;font-size:20px;letter-spacing:-.02em">LUDUS<span style="color:var(--acc)"> EDITS</span></div>
     <div class="pill"><span class="dot"></span><span id="homePill">Автопилот · день 12</span></div>
@@ -257,11 +300,11 @@ input[type=range]{accent-color:var(--acc)}
 </section>
 
 <!-- ТРЕКИ -->
-<section class="screen" data-s="tracks">
+<section class="screen on" data-s="tracks">
   <div class="h1">Треки</div>
   <button class="upload" data-go="make">
     <span style="font-size:16px;font-weight:700">+ Загрузить трек целиком</span>
-    <span class="mute" style="text-align:center">mp3 или wav. Текст распознаем, припев найдём сами</span>
+    <span class="mute" style="text-align:center">mp3 или wav и текст. Время строк ставишь тапами, это минута</span>
   </button>
   <div id="trackList" style="display:flex;flex-direction:column;gap:10px"></div>
 </section>
@@ -315,7 +358,7 @@ input[type=range]{accent-color:var(--acc)}
 <!-- СТУДИЯ -->
 <section class="screen" data-s="studio">
   <div class="h1">Студия</div>
-  <div class="seg live-only" id="kindSeg" style="grid-template-columns:1fr 1fr"><button class="on" data-k="edit">Эдит</button><button data-k="cover">Обложка</button></div>
+  <div class="seg live-only" id="kindSeg" style="grid-template-columns:1fr 1fr"><button class="on" data-k="edit">Эдит</button><button data-k="cover">Анимация</button></div>
   <div class="seg demo-only" id="seg"><button class="on" data-t="edits">Эдиты</button><button data-t="stories">Сторис</button><button data-t="youtube">YouTube</button></div>
   <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Трек</span>
     <div class="card row" id="studioTrack" style="justify-content:space-between;padding:12px 14px"><span style="font-weight:600">«30» · припев 0:12–0:33</span><span class="mute">сменить</span></div><div id="liveTracks" style="display:none;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0 6px"></div></div>
@@ -544,10 +587,9 @@ input[type=range]{accent-color:var(--acc)}
 
 
 <nav id="nav">
-  <button class="on" data-go="home"><i></i>Сегодня</button>
-  <button data-go="tracks"><i></i>Треки</button>
-  <button data-go="studio"><i></i>Студия</button>
-  <button data-go="profile"><i></i>Профиль</button>
+  <button class="on" data-go="tracks"><i></i><svg class="ni"><use href="#i-tracks"/></svg>Треки</button>
+  <button data-go="studio"><i></i><svg class="ni"><use href="#i-studio"/></svg>Студия</button>
+  <button data-go="profile"><i></i><svg class="ni"><use href="#i-profile"/></svg>Профиль</button>
 </nav>
 </div>
 
@@ -556,7 +598,7 @@ input[type=range]{accent-color:var(--acc)}
 <script>
 /* ---------- Telegram Mini App ---------- */
 const TG = window.Telegram && Telegram.WebApp;
-try { if (TG && TG.initData) { TG.ready(); TG.expand(); TG.setHeaderColor('#0B0B0C'); TG.setBackgroundColor('#0B0B0C'); } } catch (e) {}
+try { if (TG && TG.initData) { TG.ready(); TG.expand(); TG.setHeaderColor('#FFC60A'); TG.setBackgroundColor('#FAFAF7'); } } catch (e) {}
 document.addEventListener('focusout', () => setTimeout(() => window.scrollTo(0, 0), 80));
 const toMain = el => { try { const m = document.querySelector('main'); if (el && m) m.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 12), behavior: 'smooth' }); } catch (e) {} };
 const fixPage = () => { try { [document.scrollingElement, document.body, document.getElementById('app')].forEach(n => { if (n && n.scrollTop) n.scrollTop = 0; }); } catch (e) {} };
@@ -574,7 +616,7 @@ const API_BASE = ['app.ludusedits.ru', 'api.duddl.ru', 'localhost', '127.0.0.1']
 const A = p => /^(https?:|blob:|data:)/.test(p) ? p : API_BASE + p;
 
 /* ---------- навигация ---------- */
-const navMap = { lines: 'tracks', process: 'tracks', make: 'studio', pack: 'home', plans: 'profile', fan: 'profile' };
+const navMap = { lines: 'tracks', process: 'tracks', make: 'studio', pack: 'tracks', plans: 'profile', fan: 'profile' };
 function go(s) {
   $$('.screen').forEach(el => el.classList.toggle('on', el.dataset.s === s));
   const n = navMap[s] || s;
@@ -589,154 +631,21 @@ document.addEventListener('click', e => {
 let tt;
 function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 1800); }
 
-/* ---------- интро: первый вход — знакомство ~10 с, повторный — логотип ~2,4 с ---------- */
-(function intro() {
-  const GL = {"upm":2048,"xh":1056,"g":{"l":{"d":"M440 1490H96V0H440Z","adv":536,"bb":[96,0,440,1490]},"u":{"d":"M459 -23C618 -23 725 50 795 171V0H1135V1056H791V482C791 338 721 271 612 271C503 271 440 339 440 464V1056H96V392C96 132 230 -23 459 -23Z","adv":1231,"bb":[96,-23,1135,1056]},"d":{"d":"M509 -23C648 -23 758 40 813 163H814V0H1155V1490H810V914H809C742 1026 643 1079 506 1079C238 1079 52 853 52 530C52 196 232 -23 509 -23ZM605 252C479 252 401 356 401 530C401 702 479 805 605 805C735 805 824 697 824 530C824 361 735 252 605 252Z","adv":1251,"bb":[52,-23,1155,1490]},"s":{"d":"M562 -26C858 -26 1058 120 1058 337C1058 494 956 585 739 625L527 664C454 678 413 707 413 751C413 803 465 842 555 842C646 842 712 787 714 713H1031C1025 938 838 1078 543 1078C249 1078 70 944 70 735C70 568 181 461 389 424L580 390C664 375 708 347 708 301C708 248 652 211 557 211C456 211 395 260 385 338H46C65 113 270 -26 562 -26Z","adv":1103,"bb":[46,-26,1058,1078]},"e":{"d":"M596 -24C863 -24 1076 125 1115 338H806C781 268 709 224 608 224C472 224 392 309 388 443H1123V536C1123 856 904 1080 587 1080C274 1080 52 850 52 528C52 206 272 -24 596 -24ZM390 649C405 760 480 826 596 826C711 826 787 760 802 649Z","adv":1171,"bb":[52,-24,1123,1080]},"i":{"d":"M96 0H440V1056H96ZM267 1159C378 1159 457 1232 457 1333C457 1434 378 1506 267 1506C157 1506 78 1434 78 1333C78 1232 157 1159 267 1159Z","adv":536,"bb":[78,0,457,1506]},"t":{"d":"M761 1056H544V1344H199V1056H19V790H199V297C199 92 313 0 566 0H761V266H642C565 266 544 287 544 355V790H761Z","adv":803,"bb":[19,0,761,1344]}," ":{"d":"","adv":409,"bb":[0,0,0,0]}}};
-  const box = $('#intro'), svg = $('#introSvg'), ps = $$('#introPhr p');
-  if (!box) return;
-  let first = true;
-  const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  try { first = !localStorage.getItem('le_seen'); localStorage.setItem('le_seen', '1'); } catch (e) {}
-  if (/[?&]intro=1/.test(location.search)) first = true;
-  if (/[?&]intro=2/.test(location.search)) first = false;
-
-  const NS = 'http://www.w3.org/2000/svg', LIME = '#D4FF3A', U = GL.upm;
-  const W = box.clientWidth || innerWidth, H = box.clientHeight || innerHeight;
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  const mk = (tag, attrs) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); svg.appendChild(el); return el; };
-
-  /* ---- геометрия логотипа (как аватарка №9) ---- */
-  const eb = GL.g.e.bb, lb = GL.g.l.bb;
-  const Fl = Math.min(W * 0.5, H * 0.3, 260), kl = Fl / U;
-  const eW = (eb[2] - eb[0]) * kl, eH = (eb[3] - eb[1]) * kl;
-  const bw = (lb[2] - lb[0]) * kl, overlap = 0.2 * eW;
-  const gx0 = (W - (bw + eW - overlap)) / 2;
-  const cy = H * 0.45;
-  const eOy = cy - eH / 2 + eb[3] * kl;
-  const LOGO = {   // низ палочки — ровно по нижнему краю перекладины «e»
-    bar: { x: gx0, y: -2, w: bw, h: eOy - 443 * kl + 2 },
-    e: { ox: gx0 + bw - overlap - eb[0] * kl, oy: eOy, k: kl }
-  };
-
-  /* ---- геометрия надписи «ludus edits» ---- */
-  const word = 'ludus edits';
-  const advU = [...word].reduce((s, c) => s + GL.g[c].adv, 0);
-  const Fw = Math.min(W * 0.8 * U / advU, H * 0.11), kw = Fw / U;
-  const base = H * 0.5 + GL.xh * kw / 2;
-  let x = (W - advU * kw) / 2;
-  const letters = [...word].map((c, i) => { const o = { c, i, ox: x }; x += GL.g[c].adv * kw; return o; });
-  const WL = letters[0], WE = letters[6];
-  const WORD = {
-    bar: { x: WL.ox + lb[0] * kw, y: base - lb[3] * kw, w: bw / kl * kw, h: (lb[3] - lb[1]) * kw },
-    e: { ox: WE.ox, oy: base, k: kw }
-  };
-
-  /* ---- элементы ---- */
-  const others = letters.filter(l => l.c !== ' ' && l.i !== 0 && l.i !== 6).map(l => ({ ...l,
-    el: mk('path', { d: GL.g[l.c].d, fill: LIME, opacity: 0 }) }));
-  const bar = mk('rect', { fill: LIME, opacity: 0 });
-  const eEl = mk('path', { d: GL.g.e.d, fill: LIME, opacity: 0 });
-  const tag = mk('text', { x: W / 2, y: cy + eH / 2 + 46, 'text-anchor': 'middle', fill: '#8A8A90', opacity: 0,
-    style: "font:600 12px Inter,system-ui,sans-serif;letter-spacing:.42em" });
-  tag.textContent = 'LUDUS EDITS';
-  svg.setAttribute('shape-rendering', 'geometricPrecision');
-
-  /* ---- математика ---- */
-  const cl = v => Math.max(0, Math.min(1, v));
-  const P = (t, a, d) => cl((t - a) / d);
-  const L = (a, b, p) => a + (b - a) * p;
-  const eo = p => 1 - Math.pow(1 - p, 3);
-  const eio = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-  const bounce = p => { const n = 7.5625, d = 2.75;
-    if (p < 1 / d) return n * p * p; if (p < 2 / d) return n * (p -= 1.5 / d) * p + .75;
-    if (p < 2.5 / d) return n * (p -= 2.25 / d) * p + .9375; return n * (p -= 2.625 / d) * p + .984375; };
-  const setRect = (r, o) => { bar.setAttribute('x', r.x); bar.setAttribute('y', r.y); bar.setAttribute('width', r.w); bar.setAttribute('height', Math.max(0, r.h)); bar.setAttribute('opacity', o); };
-  const setE = (ox, oy, k, ang, o, s = 1) => {
-    const cx = ox + (eb[0] + eb[2]) / 2 * k, cyy = oy - (eb[1] + eb[3]) / 2 * k;
-    eEl.setAttribute('transform', `translate(${cx} ${cyy}) rotate(${ang}) scale(${s}) translate(${-cx} ${-cyy}) translate(${ox} ${oy}) scale(${k} ${-k})`);
-    eEl.setAttribute('opacity', o);
-  };
-  const lerpRect = (a, b, p) => ({ x: L(a.x, b.x, p), y: L(a.y, b.y, p), w: L(a.w, b.w, p), h: L(a.h, b.h, p) });
-
-  /* ---- таймлайны ---- */
-  const SPEED = 1.6;   // во сколько раз быстрее исходного хода (9,7 с -> ~6 с)
-  function firstVisit(tr) {
-    const t = tr * SPEED;
-    [0.3, 1.9, 3.5].forEach((s, i) => ps[i].classList.toggle('show', t >= s && t < 5.3));
-    // надпись собирается по буквам
-    const appear = i => eo(P(t, 6.1 + i * 0.06, 0.5));
-    others.forEach(l => {
-      const a = appear(l.i), gone = P(t, 7.25 + Math.abs(l.i - 3) * 0.03, 0.4);
-      const dy = (1 - a) * 22 + eio(gone) * 26;
-      l.el.setAttribute('transform', `translate(${l.ox} ${base + dy}) scale(${kw} ${-kw})`);
-      l.el.setAttribute('opacity', a * (1 - eo(gone)));
-    });
-    // l -> палочка до верха экрана
-    const aL = appear(0), mL = eio(P(t, 7.45, 0.95));
-    const r = lerpRect(WORD.bar, LOGO.bar, mL);
-    r.y += (1 - aL) * 22;
-    setRect(r, aL);
-    // e -> катится на место логотипа
-    const aE = appear(6), mE = eio(P(t, 7.6, 1.0));
-    const settle = Math.sin(Math.PI * P(t, 8.6, 0.35)) * 0.06;
-    setE(L(WORD.e.ox, LOGO.e.ox, mE), L(WORD.e.oy, LOGO.e.oy, mE) + (1 - aE) * 22, L(WORD.e.k, LOGO.e.k, mE), 360 * mE, aE, 1 + settle);
-    tag.setAttribute('opacity', eo(P(t, 8.8, 0.5)) * 0.9);
-    return t >= 9.7;
-  }
-  function returning(t) {
-    if (reduce) return true;
-    const g = eo(P(t, 0.05, 0.55));
-    setRect({ x: LOGO.bar.x, y: LOGO.bar.y, w: LOGO.bar.w, h: LOGO.bar.h * g }, 1);
-    const p = P(t, 0.4, 1.0);
-    const startOy = LOGO.e.oy - (LOGO.e.oy + eH);   // над экраном
-    setE(LOGO.e.ox, L(startOy, LOGO.e.oy, bounce(p)), kl, 720 * eo(p), p > 0 ? 1 : 0);
-    tag.setAttribute('opacity', eo(P(t, 1.3, 0.4)) * 0.9);
-    return t >= 2.0;
-  }
-
-  /* ---- запуск ---- */
-  const run = first && !reduce ? firstVisit : returning;
-  if (!first || reduce) { $('#introPhr').style.display = 'none'; $('#introSkip').style.display = 'none'; }
-  let t0 = null, done = false, raf;
-  function finish() {
-    if (done) return; done = true; cancelAnimationFrame(raf);
-    box.classList.add('out'); setTimeout(() => box.remove(), 650);
-  }
-  function frame(now) {
-    if (t0 === null) t0 = now;
-    if (run((now - t0) / 1000)) return finish();
-    raf = requestAnimationFrame(frame);
-  }
-  const startAnim = () => { if (!done) raf = requestAnimationFrame(frame); };
-  /* первый вход: зацикленное видео из ярких кадров; нет файла или медленно грузится — прежняя анимация */
-  if (first && !reduce) {
-    const v = document.createElement('video');
-    v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', '');
-    v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s ease';
-    let shown = false;
-    const fallback = () => { if (shown || done) return; shown = true; v.remove(); startAnim(); };
-    const tm = setTimeout(fallback, 4000);
-    v.onerror = () => { clearTimeout(tm); fallback(); };
-    v.onloadeddata = () => {
-      if (shown || done) return; shown = true; clearTimeout(tm);
-      svg.style.display = 'none'; $('#introPhr').style.display = 'none';
-      v.style.opacity = 1;
-      const shade = document.createElement('div');
-      shade.style.cssText = 'position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,11,12,.35),rgba(11,11,12,0) 30%,rgba(11,11,12,0) 55%,rgba(11,11,12,.85))';
-      const logo = document.createElement('div');
-      logo.style.cssText = "position:absolute;left:0;right:0;top:calc(46px + env(safe-area-inset-top));text-align:center;font:500 22px var(--display);letter-spacing:-.02em;color:#fff";
-      logo.innerHTML = 'LUDUS<span style="color:' + LIME + '"> EDITS</span>';
-      box.insertBefore(v, box.firstChild); box.appendChild(shade); box.appendChild(logo);
-      const sk = $('#introSkip'); sk.textContent = 'Начать'; sk.style.display = ''; sk.style.background = LIME; sk.style.color = '#0B0B0C'; sk.style.padding = '15px 44px'; sk.style.fontSize = '16px';
-      v.play && v.play().catch(() => {});
-    };
-    v.src = A('api/intro-loop.mp4?v=1');
-    box.insertBefore(v, box.firstChild);
-  } else startAnim();
-  box.addEventListener('click', e => { if (!first || reduce || !box.querySelector('video')) finish(); });
-  $('#introSkip').addEventListener('click', e => { e.stopPropagation(); finish(); });
-  window.__introSeek = t => run(t);   // для проверки кадров
+/* ---------- старт: закрась блоки логотипа, потом «Поехали!» ---------- */
+(function splash() {
+  const box = $('#splash'); if (!box) return;
+  const bl = $$('#spLogo .bl'), cnt = $('#spCnt'), go_ = $('#spGo'), hint = $('#spHint');
+  let total = 0; try { total = +localStorage.getItem('le_taps') || 0; } catch (e) {}
+  const upd = () => { const n = bl.filter(b => b.classList.contains('on')).length; cnt.textContent = n + ' / 6';
+    if (n === 6) { box.classList.add('full'); hint.textContent = 'Всё закрашено. Погнали!'; go_.classList.add('show'); try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch (e) {} }
+    else { box.classList.remove('full'); go_.classList.remove('show'); hint.textContent = total > 30 ? 'Тапов за всё время: ' + total : 'Тапай по буквам, закрась все'; } };
+  bl.forEach(b => b.addEventListener('click', () => { b.classList.toggle('on'); total++; try { localStorage.setItem('le_taps', total); } catch (e) {} upd(); }));
+  const finish = () => { box.classList.add('out'); try { TG && TG.setHeaderColor && TG.setHeaderColor('#FAFAF7'); } catch (e) {} setTimeout(() => box.remove(), 450); };
+  go_.onclick = finish; $('#spSkip').onclick = finish;
+  window.__splashFill = () => bl.forEach(b => b.classList.add('on')) || upd();
+  upd();
 })();
+
 
 /* ---------- живой пример эдита ---------- */
 const cv = $('#cv'), ctx = cv.getContext('2d');
@@ -1220,7 +1129,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
         <button class="btn acc" data-go="upload">Загрузить трек</button></div>`);
     }
     const tile = (k, ic, t, d) => `<button class="card" data-act="${k}" style="display:flex;flex-direction:column;gap:6px;text-align:left;align-items:flex-start;padding:14px"><span style="font-size:24px">${ic}</span><b style="font-size:15px">${t}</b><span class="mute" style="font-size:12px;line-height:1.3">${d}</span></button>`;
-    parts.push(`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${tile('edit', '🎬', 'Новый эдит', 'Припев + футажи + строки. Один тап')}${tile('cover', '💿', 'Обложка', 'Анимация для релиза')}</div>
+    parts.push(`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${tile('edit', '🎬', 'Новый эдит', 'Припев + футажи + строки. Один тап')}${tile('cover', '💿', 'Анимация', 'Обложка в движении')}</div>
       <button class="card row" data-act="auto" style="justify-content:space-between;text-align:left;width:100%;padding:14px"><span style="display:flex;flex-direction:column;gap:3px"><b style="font-size:15px">⚡ Авто-режим</b><span class="mute" style="font-size:12px">Сам шлёт эдит в бот в нужное время</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3A3A8" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>`);
     $('#liveHome').innerHTML = parts.join('');
     $$('#liveHome [data-act]').forEach(b => b.onclick = () => { const k = b.dataset.act;
@@ -1240,8 +1149,8 @@ $('#render').onclick = () => renderEdit().catch(err => {
 
   /* треки */
   const ST = { queued: ['В очереди…', 'var(--mute)'], processing: ['Распознаём текст и ищем припев…', 'var(--mute)'],
-    ready: ['Готов · проверь строки', 'var(--acc)'], error: ['Ошибка', '#ff6b6b'] };
-  const stLabel = t => t.status === 'ready' && t.instrumental ? ['Готов · без слов', 'var(--acc)'] : (ST[t.status] || ['', '']);
+    ready: ['Готов · проверь строки', '#111'], error: ['Ошибка', '#ff6b6b'] };
+  const stLabel = t => t.status === 'ready' && t.needs_tap ? ['Расставь строки тапами', '#111'] : t.status === 'ready' && t.instrumental ? ['Готов · без слов', '#111'] : (ST[t.status] || ['', '']);
   async function loadTracks() {
     tracks = await api('api/tracks'); renderTracks(); renderStudioTracks(); renderHome(); try { paintDaily(); } catch (e) {}
     clearTimeout(loadTracks.t);
@@ -1305,6 +1214,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     $('#linesMsg').textContent = '';
     go('lines'); renderLiveLines(); drawFrag();
     $('#tapWarn').style.setProperty('display', cur.lines.some(l => l.fb) ? 'flex' : 'none', 'important');
+    if (cur.lines.some(l => l.fb)) setTimeout(() => { try { $('#tapOpen').onclick(); } catch (e) {} }, 350);   // тапы обязательны
   }
 
   /* ---- фрагмент: «от» и «до» в секундах с миллисекундами ---- */
@@ -1934,7 +1844,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
       if (!resp) throw new Error('Сеть отвалилась, попробуй ещё');
       if (resp.status !== 200) { const j = await getJson(resp); throw new Error(j.detail || ('Ошибка ' + resp.status)); }
       try { localStorage.removeItem(upKey); } catch (e) {}
-      done(); toast('Загружено! Распознаём текст…'); $('#upFile').value = ''; $('#upFileL').textContent = 'Выбрать mp3 или wav';
+      done(); toast('Загружено! Расставь строки тапами'); $('#upFile').value = ''; $('#upFileL').textContent = 'Выбрать mp3 или wav';
       $('#upTitle').value = ''; $('#upArtist').value = ''; $('#upLyrics').value = ''; $('#upCover').value = '';
       $('#upCoverPrev').style.backgroundImage = ''; $('#upCoverL').textContent = 'Выбрать картинку'; fileCover = null; go('tracks');
     } catch (e) { done(); toast(e.message || 'Не загрузилось, попробуй ещё'); }
