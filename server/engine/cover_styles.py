@@ -56,10 +56,10 @@ STYLES = [
      "desc": "Обложка влетает с 3D-поворотом, пульсирует под бит, надпись набирается по буквам, под ней название песни и артист.",
      "fields": ["caption", "title", "artist"], "needs_lines": False, "preview": None,
      "formats": {"9x16": "ready", "16x9": "soon", "1x1": "soon"}},
-    {"id": "premiere_karaoke", "title": "Караоке", "tag": "Премьера · YouTube",
-     "desc": "Обложка и строки песни в такт: текущая строка подсвечивается. Для караоке-видео на YouTube.",
-     "fields": ["caption", "artist", "title"], "needs_lines": True, "preview": None,
-     "formats": {"16x9": "soon", "9x16": "soon", "1x1": "soon"}},
+    {"id": "premiere_karaoke", "title": "Караоке", "tag": "Строки · до 40 с",
+     "desc": "Как в плеере: размытый фон из обложки, обложка слегка дышит, внизу строки песни плавно едут, текущая белая. Время строк берётся из трека само.",
+     "fields": ["title", "artist"], "needs_lines": True, "preview": None,
+     "formats": {"9x16": "ready", "16x9": "soon", "1x1": "soon"}},
     {"id": "premiere_countdown", "title": "Отсчёт", "tag": "Премьера",
      "desc": "Обратный отсчёт до релиза: дата крупно, обложка проявляется к нулю.",
      "fields": ["caption", "date"], "needs_lines": False, "preview": None,
@@ -96,11 +96,19 @@ def _render_coin(*, cover, audio, out, start, dur, font_path, fmt, fields, lines
                       fmt=fmt, fields=fields, lines=lines)
 
 
+def _render_karaoke(*, cover, audio, out, start, dur, font_path, fmt, fields, lines):
+    """«Караоке»: 1080x1920, до 40 с, строки из выровненного текста трека."""
+    from . import cover_karaoke
+    cover_karaoke.render(cover=cover, audio=audio, out=out, start=start, dur=dur, font_path=font_path,
+                         fmt=fmt, fields=fields, lines=lines)
+
+
 # id стиля -> функция рендера по контракту из шапки файла. Новые анимации добавлять сюда.
 RENDERERS = {
     "premiere_classic": _render_classic,
     "glow": _render_glow,
     "coin": _render_coin,
+    "premiere_karaoke": _render_karaoke,
 }
 
 

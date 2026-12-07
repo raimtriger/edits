@@ -880,7 +880,7 @@ def process_cover(e: sqlite3.Row, t: sqlite3.Row, p: dict):
     fields = p.get("fields") or {"caption": p.get("caption") or "ПРЕМЬЕРА"}
     lines = []
     if cover_styles.STYLE_BY_ID.get(style, {}).get("needs_lines"):
-        lines = [{"start": l["start"], "end": l["end"], "text": l["text"]} for l in json.loads(t["lines"])]
+        lines = [{"start": l["start"], "end": l["end"], "text": l["text"]} for l in json.loads(t["lines"]) if not l.get("guess")]
     run_job("cover", {"style": style, "format": fmt, "fields": fields, "lines": lines,
                       "cover": t["cover"], "audio": t["audio"], "out": str(out), "start": t["frag_start"],
                       "dur": t["frag_end"] - t["frag_start"], "font_path": font_path}, timeout=1200)
