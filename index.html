@@ -222,6 +222,16 @@ nav button.on{color:#111;font-weight:700}nav button.on i{background:var(--acc)}
 .chip.lock{opacity:.4;border-style:dashed}
 html.acc-dark .btn.acc,html.acc-dark .chip.on,html.acc-dark .tog.on,html.acc-dark .sty.on,html.acc-dark .plan.on,html.acc-dark .fmt.on,html.acc-dark .fmt.on b{color:#FAFAF7}
 .accsw{width:40px;height:40px;border:2px solid #111;border-radius:6px;cursor:pointer}.accsw.on{box-shadow:3px 3px 0 #111;outline:2px solid #111;outline-offset:2px}
+#autoTime::-webkit-date-and-time-value{text-align:center;margin:0;min-height:1.2em;line-height:44px}
+#autoTime::-webkit-datetime-edit{padding:0}
+nav{height:auto;min-height:74px;padding-top:calc(env(safe-area-inset-bottom,0px) - 4px);padding-bottom:env(safe-area-inset-bottom,0px);grid-template-columns:repeat(4,1fr);align-items:center}
+nav button{height:62px}
+/* липсинг */
+#lipStage{position:relative;aspect-ratio:9/16;max-height:56vh;margin:0 auto;background:#111;border:2px solid #111;overflow:hidden;width:100%}
+#lipVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#lipWord{position:absolute;left:6%;right:6%;top:62%;text-align:center;line-height:1.05;pointer-events:none;color:#fff;text-shadow:0 2px 0 #000,0 0 14px #000a}
+#lipRec{position:absolute;top:10px;left:10px;background:#E5322D;color:#fff;font:700 12px var(--body);padding:4px 8px;display:none}
+.lipst{flex:1;height:44px}
 /* старт */
 #splash{position:fixed;inset:0;z-index:90;background:#FFC60A;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;transition:opacity .45s,transform .45s}
 #splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
@@ -239,7 +249,7 @@ html.acc-dark .btn.acc,html.acc-dark .chip.on,html.acc-dark .tog.on,html.acc-dar
 </head>
 <body>
 
-<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-tracks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 18V5H20V16"/><rect x="3" y="14" width="6" height="6" fill="currentColor"/><rect x="14" y="13" width="6" height="6" fill="currentColor"/></symbol><symbol id="i-studio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="4" width="18" height="16"/><path d="M10 9V15L15 12Z" fill="currentColor"/></symbol><symbol id="i-profile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="8" y="3" width="8" height="8"/><path d="M4 21V16H20V21"/></symbol><symbol id="i-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 4V20M4 12H20"/></symbol><symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 16V4M6 10L12 4L18 10M4 20H20"/></symbol><symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 4V16M6 10L12 16L18 10M4 20H20"/></symbol><symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 15V3M7 8L12 3L17 8M5 12V21H19V12"/></symbol><symbol id="i-tap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><rect x="9" y="9" width="6" height="6" fill="currentColor"/></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 4V20L19 12Z" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="6" y="4" width="4" height="16" fill="currentColor"/><rect x="14" y="4" width="4" height="16" fill="currentColor"/></symbol><symbol id="i-skip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5L16 12L5 19Z" fill="currentColor"/><path d="M20 5V19"/></symbol><symbol id="i-rewind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M19 5L8 12L19 19Z" fill="currentColor"/><path d="M4 5V19"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12L10 18L20 6"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5L19 19M19 5L5 19"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M20 12H5M11 5L4 12L11 19"/></symbol><symbol id="i-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 4L17 12L9 20"/></symbol><symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 7H21M3 17H21"/><rect x="13" y="3" width="5" height="8" fill="currentColor"/><rect x="6" y="13" width="5" height="8" fill="currentColor"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="4" y="11" width="16" height="10"/><path d="M8 11V4H16V11"/></symbol><symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6H21M9 6V3H15V6M6 6V21H18V6M10 10V17M14 10V17"/></symbol><symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 20L5 15L16 4L20 8L9 19Z"/></symbol><symbol id="i-animation" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="12" height="12"/><rect x="9" y="9" width="12" height="12" fill="currentColor"/></symbol><symbol id="i-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 2L5 14H11L10 22L19 9H13Z" fill="currentColor"/></symbol><symbol id="i-lines" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6H21M3 12H14M3 18H18"/></symbol><symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><path d="M12 7V12H16"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><path d="M12 11V17M12 7V8"/></symbol><symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 11L21 3L14 21L11 13Z"/></symbol><symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 18V5H20V16"/><rect x="3" y="14" width="6" height="6" fill="currentColor"/></symbol></svg><!-- СТАРТОВЫЙ ЭКРАН: закрашиваем блоки логотипа -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-tracks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 18V5H20V16"/><rect x="3" y="14" width="6" height="6" fill="currentColor"/><rect x="14" y="13" width="6" height="6" fill="currentColor"/></symbol><symbol id="i-studio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="4" width="18" height="16"/><path d="M10 9V15L15 12Z" fill="currentColor"/></symbol><symbol id="i-profile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="8" y="3" width="8" height="8"/><path d="M4 21V16H20V21"/></symbol><symbol id="i-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 4V20M4 12H20"/></symbol><symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 16V4M6 10L12 4L18 10M4 20H20"/></symbol><symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 4V16M6 10L12 16L18 10M4 20H20"/></symbol><symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 15V3M7 8L12 3L17 8M5 12V21H19V12"/></symbol><symbol id="i-tap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><rect x="9" y="9" width="6" height="6" fill="currentColor"/></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 4V20L19 12Z" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="6" y="4" width="4" height="16" fill="currentColor"/><rect x="14" y="4" width="4" height="16" fill="currentColor"/></symbol><symbol id="i-skip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5L16 12L5 19Z" fill="currentColor"/><path d="M20 5V19"/></symbol><symbol id="i-rewind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M19 5L8 12L19 19Z" fill="currentColor"/><path d="M4 5V19"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12L10 18L20 6"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5L19 19M19 5L5 19"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M20 12H5M11 5L4 12L11 19"/></symbol><symbol id="i-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 4L17 12L9 20"/></symbol><symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 7H21M3 17H21"/><rect x="13" y="3" width="5" height="8" fill="currentColor"/><rect x="6" y="13" width="5" height="8" fill="currentColor"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="4" y="11" width="16" height="10"/><path d="M8 11V4H16V11"/></symbol><symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6H21M9 6V3H15V6M6 6V21H18V6M10 10V17M14 10V17"/></symbol><symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 20L5 15L16 4L20 8L9 19Z"/></symbol><symbol id="i-animation" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="12" height="12"/><rect x="9" y="9" width="12" height="12" fill="currentColor"/></symbol><symbol id="i-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 2L5 14H11L10 22L19 9H13Z" fill="currentColor"/></symbol><symbol id="i-lines" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6H21M3 12H14M3 18H18"/></symbol><symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><path d="M12 7V12H16"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><path d="M12 11V17M12 7V8"/></symbol><symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 11L21 3L14 21L11 13Z"/></symbol><symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 18V5H20V16"/><rect x="3" y="14" width="6" height="6" fill="currentColor"/></symbol><symbol id="i-lip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="8" y="2" width="8" height="12" fill="currentColor"/><path d="M4 11V15H20V11M12 15V22M8 22H16"/></symbol></svg><!-- СТАРТОВЫЙ ЭКРАН: закрашиваем блоки логотипа -->
 <div id="splash" role="dialog" aria-label="Старт">
   <div id="spTop"><span>LUDUS EDITS</span><span id="spCnt">0 / 6</span></div>
   <svg id="spLogo" viewBox="-20 -20 463 946" aria-label="Логотип LE"><rect class="bl" data-i="0" x="0" y="0" width="142" height="777"/><rect class="bl" data-i="1" x="0" y="777" width="423" height="129"/><rect class="bl" data-i="2" x="178" y="0" width="120" height="759"/><rect class="bl" data-i="3" x="298" y="0" width="124" height="108"/><rect class="bl" data-i="4" x="298" y="320" width="124" height="108"/><rect class="bl" data-i="5" x="298" y="651" width="124" height="108"/></svg>
@@ -297,7 +307,7 @@ html.acc-dark .btn.acc,html.acc-dark .chip.on,html.acc-dark .tog.on,html.acc-dar
       <span style="font-size:16px;font-weight:600">«Неземная» — собрать пак</span>
       <span class="mute" id="packMini">Готово 2 из 7 материалов</span>
     </span>
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A3A3A8" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
   </button>
   <button class="card demo-only" data-go="fan" style="display:flex;flex-direction:column;gap:6px;text-align:left;width:100%">
     <span class="lbl">Фан-эдиты</span>
@@ -318,7 +328,7 @@ html.acc-dark .btn.acc,html.acc-dark .chip.on,html.acc-dark .tog.on,html.acc-dar
 
 <!-- ОБРАБОТКА ТРЕКА -->
 <section class="screen" data-s="process">
-  <div class="row"><button class="back" data-go="tracks" aria-label="Назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2F2F0" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <div class="row"><button class="back" data-go="tracks" aria-label="Назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3"><path d="M15 6l-6 6 6 6"/></svg></button>
     <div><div class="h2">«Неземная»</div><div class="mute" style="font-size:12px">3:24 · wav · 38 МБ</div></div></div>
   <div class="card steps" id="steps">
     <div class="step"><i></i>Отделяем голос от музыки</div>
@@ -333,7 +343,7 @@ html.acc-dark .btn.acc,html.acc-dark .chip.on,html.acc-dark .tog.on,html.acc-dar
 
 <!-- ПРОВЕРКА СТРОК -->
 <section class="screen" data-s="lines">
-  <div class="row"><button class="back" data-go="tracks" aria-label="Назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2F2F0" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <div class="row"><button class="back" data-go="tracks" aria-label="Назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3"><path d="M15 6l-6 6 6 6"/></svg></button>
     <div><div class="h2" id="linesTitle">«Неземная»</div><div class="mute" style="font-size:12px" id="linesSub">Проверь, вовремя ли загорается строка</div></div></div>
   <div class="wave demo-only" id="wave"></div>
   <div class="mute" id="fragInfo" style="display:none"></div>
@@ -369,8 +379,8 @@ html.acc-dark .btn.acc,html.acc-dark .chip.on,html.acc-dark .tog.on,html.acc-dar
   <div class="seg demo-only" id="seg"><button class="on" data-t="edits">Эдиты</button><button data-t="stories">Сторис</button><button data-t="youtube">YouTube</button></div>
   <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Трек</span>
     <div class="card row" id="studioTrack" style="justify-content:space-between;padding:12px 14px"><span style="font-weight:600">«30» · припев 0:12–0:33</span><span class="mute">сменить</span></div><div id="liveTracks" style="display:none;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0 6px"></div></div>
-  <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Футажи</span><div id="foot" style="display:flex;flex-wrap:wrap;gap:8px;flex:none;min-height:38px;align-items:flex-start"></div>
-    <button class="chip live-only" id="pickBtn" style="flex:none;width:100%;height:46px;min-height:46px;border:1.5px dashed #3A3A40;background:transparent;display:flex;align-items:center;justify-content:center">Выбрать кадры вручную</button></div>
+  <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Футажи</span><div id="foot" style="display:flex;flex-wrap:wrap;gap:8px;flex:none;min-height:44px;align-items:flex-start;padding-bottom:4px"></div>
+    <button class="chip live-only" id="pickBtn" style="flex:none;width:100%;height:46px;min-height:46px;margin-top:6px;border:1.5px dashed #3A3A40;background:transparent;display:flex;align-items:center;justify-content:center">Выбрать кадры вручную</button></div>
   <div id="presetBlock" class="live-only" style="flex-direction:column;gap:8px"><span class="lbl">Стиль</span>
     <div id="presetRow" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
       <button class="tog on" data-pr="classic" style="height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><b>Классика</b><span class="mute" style="font-size:11px;font-weight:500">плавно, белый</span></button>
@@ -415,7 +425,7 @@ html.acc-dark .btn.acc,html.acc-dark .chip.on,html.acc-dark .tog.on,html.acc-dar
 
 <!-- СОБРАТЬ ЭДИТ (реальный монтаж в браузере) -->
 <section class="screen" data-s="make">
-  <div class="row"><button class="back" data-go="studio" aria-label="Назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2F2F0" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <div class="row"><button class="back" data-go="studio" aria-label="Назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3"><path d="M15 6l-6 6 6 6"/></svg></button>
     <div><div class="h2">Собрать эдит</div><div class="mute" style="font-size:12px">Монтаж прямо в телефоне · тест без сервера</div></div></div>
 
   <div class="card mk">
@@ -473,7 +483,7 @@ html.acc-dark .btn.acc,html.acc-dark .chip.on,html.acc-dark .tog.on,html.acc-dar
 
 <!-- ЗАГРУЗКА ТРЕКА НА СЕРВЕР -->
 <section class="screen" data-s="upload">
-  <div class="row"><button class="back" data-go="tracks" aria-label="Назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2F2F0" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <div class="row"><button class="back" data-go="tracks" aria-label="Назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3"><path d="M15 6l-6 6 6 6"/></svg></button>
     <div><div class="h2">Новый трек</div><div class="mute" style="font-size:12px">Трек целиком · текст и припев найдём сами</div></div></div>
   <div class="card mk">
     <div class="mkh"><b>1</b>Файл трека</div>
@@ -507,7 +517,7 @@ html.acc-dark .btn.acc,html.acc-dark .chip.on,html.acc-dark .tog.on,html.acc-dar
 
 <!-- ПАК -->
 <section class="screen" data-s="pack">
-  <div class="row"><button class="back" data-go="home" aria-label="Назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2F2F0" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <div class="row"><button class="back" data-go="home" aria-label="Назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3"><path d="M15 6l-6 6 6 6"/></svg></button>
     <div><div class="h2">Пак «Неземная»</div><div class="mute" style="font-size:12px">Релиз 5 ноября · всё к одной дате</div></div></div>
   <div><div class="row" style="justify-content:space-between;font-size:13px;margin-bottom:6px"><span class="mute">Готово</span><b id="packCount"></b></div><div class="prog"><b id="packBar"></b></div></div>
   <div id="packList" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -516,7 +526,7 @@ html.acc-dark .btn.acc,html.acc-dark .chip.on,html.acc-dark .tog.on,html.acc-dar
 
 <!-- ТАРИФЫ -->
 <section class="screen" data-s="plans">
-  <div class="row"><button class="back" data-go="profile" aria-label="Назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2F2F0" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button><div class="h2">Тарифы</div></div>
+  <div class="row"><button class="back" data-go="profile" aria-label="Назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3"><path d="M15 6l-6 6 6 6"/></svg></button><div class="h2">Тарифы</div></div>
   <div class="mute" style="font-size:14px">Монтажёр берёт ~1 500 ₽ за эдит. Здесь — эдит каждый день.</div>
   <div id="planList" style="display:flex;flex-direction:column;gap:10px"></div>
   <button class="btn acc" id="pay" style="height:56px;font-size:16px"></button>
@@ -573,7 +583,7 @@ html.acc-dark .btn.acc,html.acc-dark .chip.on,html.acc-dark .tog.on,html.acc-dar
 
 <!-- ФАН-ЭКРАН -->
 <section class="screen" data-s="fan">
-  <div class="row"><button class="back" data-go="profile" aria-label="Назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2F2F0" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button><div class="mute" style="font-size:12px">Так видит фанат по ссылке артиста</div></div>
+  <div class="row"><button class="back" data-go="profile" aria-label="Назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3"><path d="M15 6l-6 6 6 6"/></svg></button><div class="mute" style="font-size:12px">Так видит фанат по ссылке артиста</div></div>
   <div class="card" style="display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center;padding:24px 16px">
     <span style="width:72px;height:72px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:22px">RT</span>
     <div class="h2">RAIM TRIGER</div>
@@ -593,16 +603,33 @@ html.acc-dark .btn.acc,html.acc-dark .chip.on,html.acc-dark .tog.on,html.acc-dar
 </div>
 <div id="pick" style="display:none;position:fixed;inset:0;z-index:50;background:#0B0B0C;flex-direction:column">
   <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;gap:8px">
-    <button class="back" id="pickBack" aria-label="Назад" style="flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2F2F0" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="back" id="pickBack" aria-label="Назад" style="flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3"><path d="M15 6l-6 6 6 6"/></svg></button>
     <div class="seg" id="pickTabs" style="grid-template-columns:1fr 1fr;flex:1"><button class="on" data-pt="cat">Категория</button><button data-pt="fav">★ Избранное</button></div>
     <button id="pickClose" class="chip" style="background:var(--acc);color:#0B0B0C">Готово · <span id="pickCnt">0</span></button></div>
   <div id="pickGrid" style="flex:1;overflow:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;gap:6px;padding:0 10px 16px;align-content:start"></div>
 </div>
 
 
+<!-- ЛИПСИНГ -->
+<section class="screen" data-s="lip">
+  <div class="h1">Липсинг</div>
+  <span class="mute">Загрузи видео, где ты открываешь рот под трек. Запиши голос поверх, и слова появятся по одному в такт речи.</span>
+  <label class="btn dark" id="lipPickL" style="height:52px;cursor:pointer;position:relative;overflow:hidden">Загрузить видео<input id="lipFile" type="file" accept="video/*" style="position:absolute;inset:0;opacity:0;width:100%;height:100%"></label>
+  <div id="lipStage" style="display:none"><video id="lipVid" playsinline muted preload="auto"></video><div id="lipWord"></div><div id="lipRec">● ЗАПИСЬ</div></div>
+  <div id="lipCtl" style="display:none;flex-direction:column;gap:12px">
+    <div class="row" style="gap:10px"><button class="btn acc" id="lipRecBtn" style="flex:1">● Записать голос</button><button class="btn dark" id="lipPlay" style="flex:1" disabled>▶ Смотреть</button></div>
+    <span class="lbl">Текст слов (что говоришь)</span>
+    <textarea id="lipText" rows="3" placeholder="Вставь слова, которые произносишь, через пробел"></textarea>
+    <span class="lbl">Стиль слов</span>
+    <div class="seg" id="lipStyle" style="grid-template-columns:repeat(3,1fr)"><button class="on" data-ls="quiet">Тихо</button><button data-ls="loud">Кричалка</button><button data-ls="chaos">Хаос</button></div>
+    <span class="mute" id="lipMsg" style="font-size:12px">Пока это прототип: слова ложатся по голосу, ролик с субтитрами в файл ещё не рендерится.</span>
+  </div>
+</section>
+
 <nav id="nav">
   <button class="on" data-go="tracks"><i></i><svg class="ni"><use href="#i-tracks"/></svg>Треки</button>
   <button data-go="studio"><i></i><svg class="ni"><use href="#i-studio"/></svg>Студия</button>
+  <button data-go="lip"><i></i><svg class="ni"><use href="#i-lip"/></svg>Липсинг</button>
   <button data-go="profile"><i></i><svg class="ni"><use href="#i-profile"/></svg>Профиль</button>
 </nav>
 </div>
@@ -1165,7 +1192,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     }
     const tile = (k, ic, t, d) => `<button class="card" data-act="${k}" style="display:flex;flex-direction:column;gap:6px;text-align:left;align-items:flex-start;padding:14px"><span style="font-size:24px">${ic}</span><b style="font-size:15px">${t}</b><span class="mute" style="font-size:12px;line-height:1.3">${d}</span></button>`;
     parts.push(`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${tile('edit', '🎬', 'Новый эдит', 'Припев + футажи + строки. Один тап')}${tile('cover', '💿', 'Анимация', 'Обложка в движении')}</div>
-      <button class="card row" data-act="auto" style="justify-content:space-between;text-align:left;width:100%;padding:14px"><span style="display:flex;flex-direction:column;gap:3px"><b style="font-size:15px">⚡ Авто-режим</b><span class="mute" style="font-size:12px">Сам шлёт эдит в бот в нужное время</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A3A3A8" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>`);
+      <button class="card row" data-act="auto" style="justify-content:space-between;text-align:left;width:100%;padding:14px"><span style="display:flex;flex-direction:column;gap:3px"><b style="font-size:15px">⚡ Авто-режим</b><span class="mute" style="font-size:12px">Сам шлёт эдит в бот в нужное время</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button>`);
     $('#liveHome').innerHTML = parts.join('');
     $$('#liveHome [data-act]').forEach(b => b.onclick = () => { const k = b.dataset.act;
       if (k === 'auto') { go('profile'); setTimeout(() => toMain($('#autoCard')), 150); return; }
@@ -1904,6 +1931,67 @@ $('#render').onclick = () => renderEdit().catch(err => {
   };
   loadTracks().then(() => loadEdits()).catch(() => {});
   loadCoverReg().catch(() => {});
+})();
+
+/* ---------- липсинг (прототип в браузере) ---------- */
+(function lip() {
+  const vid = $('#lipVid'), stage = $('#lipStage'), ctl = $('#lipCtl'), W = $('#lipWord'), rec = $('#lipRec');
+  if (!vid) return;
+  let blob = null, aud = null, words = [], mr = null, chunks = [], stream = null, raf = 0, style = 'quiet', t0 = 0;
+  const FONTS = ["'Unbounded',sans-serif", "'Inter',sans-serif", "Georgia,serif", "'Courier New',monospace"];
+  const acc = () => getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || '#FFC60A';
+  $('#lipFile').onchange = e => { const f = e.target.files[0]; if (!f) return;
+    vid.src = URL.createObjectURL(f); vid.load(); stage.style.display = 'block'; ctl.style.display = 'flex'; W.textContent = ''; blob = null; $('#lipPlay').disabled = true; };
+  $('#lipStyle').onclick = e => { const b = e.target.closest('[data-ls]'); if (!b) return; style = b.dataset.ls; $$('#lipStyle button').forEach(x => x.classList.toggle('on', x === b)); if (blob) build(); };
+  async function startRec() {
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) { return toast('Нет доступа к микрофону. Разреши его в настройках Telegram'); }
+    chunks = []; mr = new MediaRecorder(stream);
+    mr.ondataavailable = ev => ev.data.size && chunks.push(ev.data);
+    mr.onstop = async () => { stream.getTracks().forEach(t => t.stop()); rec.style.display = 'none'; vid.pause();
+      blob = new Blob(chunks, { type: mr.mimeType || 'audio/mp4' }); $('#lipRecBtn').textContent = '● Записать заново'; await build(); };
+    vid.muted = true; vid.currentTime = 0; await vid.play().catch(() => {}); mr.start(); rec.style.display = 'block'; $('#lipRecBtn').textContent = '■ Стоп';
+    vid.onended = () => { if (mr && mr.state === 'recording') mr.stop(); };
+  }
+  $('#lipRecBtn').onclick = () => { if (mr && mr.state === 'recording') mr.stop(); else startRec(); };
+  /* голос -> границы речи -> слова по длине */
+  async function build() {
+    const txt = $('#lipText').value.trim().split(/\s+/).filter(Boolean);
+    if (!blob) return; if (!txt.length) { $('#lipMsg').textContent = 'Впиши слова, которые говоришь, и выбери стиль'; $('#lipPlay').disabled = true; return; }
+    let vs = 0, ve = vid.duration || 5;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)(); const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+      const d = buf.getChannelData(0), win = Math.floor(buf.sampleRate * 0.02), rms = [];
+      for (let i = 0; i + win < d.length; i += win) { let s = 0; for (let j = 0; j < win; j++) s += d[i + j] * d[i + j]; rms.push(Math.sqrt(s / win)); }
+      const mx = Math.max(...rms), th = Math.max(0.015, mx * 0.12); const a = rms.findIndex(x => x > th), b = rms.length - 1 - [...rms].reverse().findIndex(x => x > th);
+      if (a >= 0) { vs = a * 0.02; ve = Math.max(vs + 0.5, (b + 1) * 0.02); } try { ctx.close(); } catch (e) {}
+    } catch (e) {}
+    const wt = txt.map(w => Math.max(2, w.length) + 1), sum = wt.reduce((x, y) => x + y, 0); let t = vs; words = [];
+    txt.forEach((w, i) => { const dur = (ve - vs) * wt[i] / sum; words.push({ w, s: t, e: t + dur, i }); t += dur; });
+    aud = new Audio(URL.createObjectURL(blob)); $('#lipPlay').disabled = false;
+    $('#lipMsg').textContent = 'Голос с ' + vs.toFixed(1) + ' по ' + ve.toFixed(1) + ' с, слов: ' + txt.length + '. Жми «Смотреть».';
+  }
+  const look = (w, k) => {
+    const big = w.w.length >= 6 || k % 4 === 0;
+    if (style === 'quiet') return { f: FONTS[1], c: '#fff', fs: 30, tt: 'none', r: 0, fw: 700 };
+    if (style === 'loud') return { f: FONTS[0], c: big ? acc() : '#fff', fs: big ? 52 : 36, tt: 'uppercase', r: 0, fw: 800 };
+    const h = (w.i * 2654435761 >>> 0); return { f: FONTS[h % 4], c: [acc(), '#fff', '#FF4FA3', '#2DA8FF'][(h >> 3) % 4], fs: 28 + (h >> 5) % 30, tt: (h >> 9) % 2 ? 'uppercase' : 'none', r: ((h >> 11) % 11) - 5, fw: 800 };
+  };
+  function show(t) {
+    const w = words.find(x => t >= x.s && t < x.e);
+    if (!w) { W.textContent = ''; return; }
+    const L = look(w, w.i); W.textContent = w.w; Object.assign(W.style, { fontFamily: L.f, color: L.c, fontSize: L.fs + 'px', textTransform: L.tt, transform: 'rotate(' + L.r + 'deg)', fontWeight: L.fw });
+  }
+  function stopPlay() { cancelAnimationFrame(raf); try { aud && aud.pause(); vid.pause(); } catch (e) {} $('#lipPlay').textContent = '▶ Смотреть'; }
+  window.lipStop = stopPlay;
+  $('#lipPlay').onclick = () => {
+    if (!vid.paused && !vid.ended && $('#lipPlay').textContent.startsWith('■')) return stopPlay();
+    vid.muted = true; vid.currentTime = 0; aud.currentTime = 0; $('#lipPlay').textContent = '■ Стоп';
+    Promise.all([vid.play(), aud.play()]).catch(() => toast('Не удалось включить, тапни ещё раз'));
+    const tick = () => { show(aud.currentTime); if (aud.ended || vid.ended) { W.textContent = ''; return stopPlay(); } raf = requestAnimationFrame(tick); }; tick();
+  };
+  $('#lipText').oninput = () => { if (blob) { clearTimeout(lip.t); lip.t = setTimeout(build, 500); } };
+  const g0 = go; go = function (s) { if (s !== 'lip') stopPlay(); g0(s); };
 })();
 </script>
 </body>
