@@ -220,6 +220,8 @@ nav button.on{color:#111;font-weight:700}nav button.on i{background:var(--acc)}
 #tapCombo{min-height:24px;font:700 18px var(--display);background:var(--acc);align-self:center;padding:0 10px}#tapCombo:empty{background:none}
 #tapHit.pop{animation:hitpop .22s ease}@keyframes hitpop{40%{transform:translate(3px,3px) scale(.97);box-shadow:1px 1px 0 #111}}
 .chip.lock{opacity:.4;border-style:dashed}
+html.acc-dark .btn.acc,html.acc-dark .chip.on,html.acc-dark .tog.on,html.acc-dark .sty.on,html.acc-dark .plan.on,html.acc-dark .fmt.on,html.acc-dark .fmt.on b{color:#FAFAF7}
+.accsw{width:40px;height:40px;border:2px solid #111;border-radius:6px;cursor:pointer}.accsw.on{box-shadow:3px 3px 0 #111;outline:2px solid #111;outline-offset:2px}
 /* старт */
 #splash{position:fixed;inset:0;z-index:90;background:#FFC60A;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;transition:opacity .45s,transform .45s}
 #splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
@@ -534,7 +536,7 @@ nav button.on{color:#111;font-weight:700}nav button.on i{background:var(--acc)}
       <span id="dailySw" style="flex-shrink:0;width:48px;height:28px;border-radius:14px;background:var(--card2);position:relative;transition:background .2s"><i style="position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s"></i></span></button>
     <div id="autoSet" style="display:none;flex-direction:column;gap:12px">
       <div><div class="mute" style="font-size:13px;margin-bottom:6px">Время (по Москве)</div>
-        <input id="autoTime" type="time" step="300" style="height:44px;width:100%;border-radius:12px;background:var(--bg);border:2px solid #111;color:#111;font-size:16px;padding:0 12px"></div>
+        <input id="autoTime" type="time" step="300" style="display:block;-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;width:100%;height:48px;border-radius:6px;background:var(--bg);border:2px solid #111;color:#111;font:700 20px var(--body);text-align:center;padding:0 10px;box-sizing:border-box"></div>
       <div><div class="mute" style="font-size:13px;margin-bottom:6px">Дни</div>
         <div id="autoDays" style="display:flex;gap:6px"><button class="chip" data-d="0" style="flex:1;padding:0">Пн</button><button class="chip" data-d="1" style="flex:1;padding:0">Вт</button><button class="chip" data-d="2" style="flex:1;padding:0">Ср</button><button class="chip" data-d="3" style="flex:1;padding:0">Чт</button><button class="chip" data-d="4" style="flex:1;padding:0">Пт</button><button class="chip" data-d="5" style="flex:1;padding:0">Сб</button><button class="chip" data-d="6" style="flex:1;padding:0">Вс</button></div></div>
       <div><div class="mute" style="font-size:13px;margin-bottom:6px">Треки</div>
@@ -542,6 +544,13 @@ nav button.on{color:#111;font-weight:700}nav button.on i{background:var(--acc)}
       <div><div class="mute" style="font-size:13px;margin-bottom:6px">Стиль</div>
         <div id="autoStyle" style="display:flex;gap:8px"><button class="chip" data-s="last" style="flex:1;justify-content:center">Как в последнем</button><button class="chip" data-s="random" style="flex:1;justify-content:center">Каждый раз разный</button></div></div>
     </div>
+  </div>
+  <div class="card" id="accCard" style="display:flex;flex-direction:column;gap:12px">
+    <span style="font-size:15px;font-weight:700">Цвет приложения</span>
+    <span class="mute" style="font-size:13px">Вместо жёлтого. Выбери из набора или открой палитру и возьми любой оттенок.</span>
+    <div id="accSw" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+    <div class="row" style="gap:10px"><label class="btn dark" style="flex:1;height:48px;position:relative;overflow:hidden;cursor:pointer">Открыть палитру<input id="accPick" type="color" value="#FFC60A" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer"></label>
+      <button class="btn dark" id="accReset" style="height:48px;padding:0 16px">Сбросить</button></div>
   </div>
   <div class="card demo-only" style="display:flex;flex-direction:column;gap:10px">
     <span style="font-size:15px;font-weight:700">Ссылка для фанатов</span>
@@ -611,6 +620,18 @@ const haptic = () => { try { TG && TG.HapticFeedback && TG.HapticFeedback.impact
 window.addEventListener('scroll', fixPage, true);
 document.addEventListener('click', e => { if (e.target.closest('button')) haptic(); });
 
+const ACC0 = '#FFC60A';
+function applyAcc(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex || '')) hex = ACC0;
+  const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+  document.documentElement.style.setProperty('--acc', hex);
+  document.documentElement.style.setProperty('--chorus', hex);
+  document.documentElement.classList.toggle('acc-dark', (0.299 * r + 0.587 * g + 0.114 * b) < 120);
+  try { localStorage.setItem('le_acc', hex); } catch (e) {}
+  const pk = document.getElementById('accPick'); if (pk) pk.value = hex;
+  document.querySelectorAll('#accSw .accsw').forEach(x => x.classList.toggle('on', x.dataset.c.toLowerCase() === hex.toLowerCase()));
+}
+try { applyAcc(localStorage.getItem('le_acc') || ACC0); } catch (e) {}
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -636,6 +657,15 @@ document.addEventListener('click', e => {
 let tt;
 function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 1800); }
 
+(function accUi() {
+  const sw = document.getElementById('accSw'); if (!sw) return;
+  const C = ['#FFC60A', '#FF5A36', '#FF4FA3', '#8C6BFF', '#2DA8FF', '#27D3A2', '#B6F23A', '#FAFAF7'];
+  sw.innerHTML = C.map(c => `<button class="accsw" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
+  sw.onclick = e => { const b = e.target.closest('.accsw'); if (b) applyAcc(b.dataset.c); };
+  document.getElementById('accPick').oninput = e => applyAcc(e.target.value);
+  document.getElementById('accReset').onclick = () => applyAcc(ACC0);
+  try { applyAcc(localStorage.getItem('le_acc') || ACC0); } catch (e) {}
+})();
 /* ---------- старт: закрась блоки логотипа, потом «Поехали!» ---------- */
 (function splash() {
   const box = $('#splash'); if (!box) return;
