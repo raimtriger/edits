@@ -1120,9 +1120,16 @@ $('#render').onclick = () => renderEdit().catch(err => {
   try { const hv = await (await fetch(A('api/health'), { cache: 'no-store' })).json(); $('#buildLbl').textContent = 'версия ' + hv.build + ' · страница ' + (new URLSearchParams(location.search).get('v') || '—'); } catch (e) {}
   document.body.classList.add('live');
   const H = initData ? { 'X-Init-Data': initData } : { 'X-Dev-User': dev };
+  function lockApp() {
+    if (document.getElementById('lock')) return;
+    const d = document.createElement('div'); d.id = 'lock';
+    d.style.cssText = 'position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px;text-align:center';
+    d.innerHTML = '<div style="font-family:var(--display);font-size:24px">Доступ закрыт</div><div class="mute" style="font-size:15px;max-width:300px">Приложение пока работает по приглашениям. Открой личную ссылку, которую тебе прислали.</div>';
+    document.body.appendChild(d);
+  }
   const api = async (path, opt = {}) => {
     const r = await fetch(A(path), { ...opt, headers: { ...H, ...(opt.headers || {}) } });
-    if (!r.ok) { let m = 'Ошибка ' + r.status; try { m = (await r.json()).detail || m; } catch (e) {} throw new Error(m); }
+    if (!r.ok) { let m = 'Ошибка ' + r.status; try { m = (await r.json()).detail || m; } catch (e) {} if (r.status === 403 && m === 'Доступ закрыт') lockApp(); throw new Error(m); }
     return r.json();
   };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

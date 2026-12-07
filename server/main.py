@@ -90,7 +90,11 @@ with lock:
         db.execute("ALTER TABLE tracks ADD COLUMN artist TEXT DEFAULT ''")  # имя артиста
     if "instrumental" not in cols:
         db.execute("ALTER TABLE tracks ADD COLUMN instrumental INTEGER DEFAULT 0")  # композиция без слов
+    db.execute("CREATE TABLE IF NOT EXISTS invites(code TEXT PRIMARY KEY, created REAL, used_by INTEGER, used_at REAL)")
     ucols = [r[1] for r in db.execute("PRAGMA table_info(users)")]
+    if "allowed" not in ucols:
+        db.execute("ALTER TABLE users ADD COLUMN allowed INTEGER DEFAULT 0")     # доступ в аппку (владелец — всегда)
+        db.execute("UPDATE users SET allowed=1 WHERE is_owner=1")
     if "daily" not in ucols:
         db.execute("ALTER TABLE users ADD COLUMN daily INTEGER DEFAULT 0")      # ежедневный эдит включён
     if "daily_last" not in ucols:
@@ -115,8 +119,8 @@ def upsert_user(tg: dict) -> sqlite3.Row:
         return u
     first = q("SELECT COUNT(*) c FROM users", one=True)["c"] == 0
     owner = 1 if (tg["id"] in OWNER_IDS or (not OWNER_IDS and first)) else 0
-    q("INSERT INTO users(tg_id,name,is_owner,free_left,created) VALUES(?,?,?,?,?)",
-      (tg["id"], name, owner, FREE_EDITS, time.time()))
+    q("INSERT INTO users(tg_id,name,is_owner,free_left,created,allowed) VALUES(?,?,?,?,?,?)",
+      (tg["id"], name, owner, FREE_EDITS, time.time(), owner))
     return q("SELECT * FROM users WHERE tg_id=?", (tg["id"],), one=True)
 
 
@@ -127,15 +131,65 @@ APP_URL = (WEBAPP_URL + ("&" if "?" in WEBAPP_URL else "?") + "v=" + BUILD) if W
 bot = Bot(BOT_TOKEN, APP_URL) if BOT_TOKEN else None
 
 
-def _on_start(tg_user: dict):
+def _is_owner_tg(tg_id: int) -> bool:
+    u = q("SELECT is_owner FROM users WHERE tg_id=?", (tg_id,), one=True)
+    return bool(u and u["is_owner"]) or tg_id in OWNER_IDS
+
+
+def _on_start(tg_user: dict, text: str = "/start"):
     u = upsert_user(tg_user)
+    parts = text.split(maxsplit=1)
+    code = parts[1].strip() if len(parts) > 1 else ""
+    if code.startswith("inv_") and not (u["is_owner"] or u["allowed"]):     # личная ссылка-приглашение, одноразовая
+        inv = q("SELECT * FROM invites WHERE code=? AND used_by IS NULL", (code[4:],), one=True)
+        if inv:
+            q("UPDATE invites SET used_by=?, used_at=? WHERE code=?", (tg_user["id"], time.time(), inv["code"]))
+            q("UPDATE users SET allowed=1 WHERE tg_id=?", (tg_user["id"],))
+            u = q("SELECT * FROM users WHERE tg_id=?", (tg_user["id"],), one=True)
+        else:
+            bot.send_message(tg_user["id"], "Эта ссылка уже использована или неверная. Попроси новую.")
+            return
+    if not (u["is_owner"] or u["allowed"]):
+        bot.send_message(tg_user["id"], "Доступ пока закрыт. Если у тебя есть ссылка-приглашение, открой её.")
+        return
     owner = " У тебя доступ «Основатель» — всё бесплатно." if u["is_owner"] else ""
     bot.send_message(tg_user["id"], "Привет! Здесь эдиты на твои треки: грузишь трек — получаешь готовые видео." + owner,
                      with_app_button=True)
 
 
+def _on_command(tg_user: dict, text: str):
+    """Команды владельца: /invite, /grant <id>, /revoke <id>, /users."""
+    if not _is_owner_tg(tg_user["id"]):
+        return
+    me_id = tg_user["id"]
+    cmd, _, arg = text.partition(" ")
+    cmd, arg = cmd.split("@")[0].lower(), arg.strip()
+    if cmd == "/invite":
+        code = uuid.uuid4().hex[:10]
+        q("INSERT INTO invites(code, created) VALUES(?,?)", (code, time.time()))
+        bot.send_message(me_id, f"Одноразовая ссылка: https://t.me/{bot.username()}?start=inv_{code}\nПерешли человеку. После первого входа ссылка сгорит, доступ останется.")
+    elif cmd in ("/grant", "/revoke") and arg.lstrip("-").isdigit():
+        tid = int(arg)
+        if cmd == "/grant":
+            if not q("SELECT 1 FROM users WHERE tg_id=?", (tid,), one=True):
+                q("INSERT INTO users(tg_id,name,is_owner,free_left,created,allowed) VALUES(?,?,?,?,?,1)", (tid, "Гость", 0, FREE_EDITS, time.time()))
+            else:
+                q("UPDATE users SET allowed=1 WHERE tg_id=?", (tid,))
+            bot.send_message(me_id, f"Доступ выдан: {tid}")
+            bot.send_message(tid, "Тебе открыли доступ. Жми /start, чтобы войти.")
+        else:
+            q("UPDATE users SET allowed=0 WHERE tg_id=? AND is_owner=0", (tid,))
+            bot.send_message(me_id, f"Доступ закрыт: {tid}")
+    elif cmd == "/users":
+        rows = q("SELECT tg_id,name,is_owner,allowed FROM users ORDER BY created")
+        bot.send_message(me_id, "\n".join(f"{'👑' if r['is_owner'] else ('✅' if r['allowed'] else '⛔')} {r['name']} · {r['tg_id']}" for r in rows) or "Пока никого")
+    else:
+        bot.send_message(me_id, "Команды: /invite — личная ссылка, /grant ID — выдать доступ, /revoke ID — закрыть, /users — список")
+
+
 if bot:
     bot.on_start = _on_start
+    bot.on_command = _on_command
 
 
 def current_user(x_init_data: str = Header(default=""), x_dev_user: str = Header(default="")) -> sqlite3.Row:
@@ -146,7 +200,10 @@ def current_user(x_init_data: str = Header(default=""), x_dev_user: str = Header
     tg = bot.verify_init_data(x_init_data)
     if not tg:
         raise HTTPException(401, "открой аппку из Telegram")
-    return upsert_user(tg)
+    u = upsert_user(tg)
+    if not (u["is_owner"] or u["allowed"]):
+        raise HTTPException(403, "Доступ закрыт")
+    return u
 
 
 # ---------------- API ----------------
@@ -964,7 +1021,7 @@ def daily_tick():
     from zoneinfo import ZoneInfo
     now = datetime.datetime.now(ZoneInfo("Europe/Moscow"))
     today = now.strftime("%Y-%m-%d")
-    for u in q("SELECT * FROM users WHERE daily=1 AND (daily_last IS NULL OR daily_last!=?)", (today,)):
+    for u in q("SELECT * FROM users WHERE daily=1 AND (allowed=1 OR is_owner=1) AND (daily_last IS NULL OR daily_last!=?)", (today,)):
         cfg = auto_cfg(u)
         if now.weekday() not in cfg["days"] or now.strftime("%H:%M") < cfg["time"]:
             continue                                                    # не тот день или ещё рано

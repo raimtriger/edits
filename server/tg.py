@@ -20,7 +20,9 @@ class Bot:
         self.token = token
         self.webapp_url = webapp_url
         self.base = f"https://api.telegram.org/bot{token}"
-        self.on_start = None  # callback(user_dict)
+        self.on_start = None  # callback(user_dict, text)
+        self.on_command = None  # callback(user_dict, text) для остальных /команд
+        self._username = None
 
     # ---------- проверка мини-аппки ----------
     def verify_init_data(self, init_data: str, max_age: int = 7 * 86400) -> dict | None:
@@ -47,6 +49,12 @@ class Bot:
         except Exception as e:
             log.warning("tg %s failed: %s", method, e)
             return None
+
+    def username(self) -> str:
+        if not self._username:
+            r = self.call("getMe") or {}
+            self._username = (r.get("result") or {}).get("username", "")
+        return self._username
 
     def send_message(self, chat_id: int, text: str, with_app_button: bool = False):
         params = {"chat_id": chat_id, "text": text}
@@ -127,8 +135,11 @@ class Bot:
                 for u in r.get("result", []):
                     offset = u["update_id"] + 1
                     msg = u.get("message") or {}
-                    if (msg.get("text") or "").startswith("/start") and self.on_start:
-                        self.on_start(msg["from"])
+                    text = msg.get("text") or ""
+                    if text.startswith("/start") and self.on_start:
+                        self.on_start(msg["from"], text)
+                    elif text.startswith("/") and self.on_command:
+                        self.on_command(msg["from"], text)
             except Exception as e:
                 log.warning("poll error: %s", e)
                 time.sleep(5)
