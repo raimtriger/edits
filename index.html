@@ -219,6 +219,7 @@ nav button.on{color:#111;font-weight:700}nav button.on i{background:var(--acc)}
 #tapBar{height:12px;border:2px solid #111;background:var(--bg)}#tapBarIn{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 #tapCombo{min-height:24px;font:700 18px var(--display);background:var(--acc);align-self:center;padding:0 10px}#tapCombo:empty{background:none}
 #tapHit.pop{animation:hitpop .22s ease}@keyframes hitpop{40%{transform:translate(3px,3px) scale(.97);box-shadow:1px 1px 0 #111}}
+.chip.lock{opacity:.4;border-style:dashed}
 /* старт */
 #splash{position:fixed;inset:0;z-index:90;background:#FFC60A;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;transition:opacity .45s,transform .45s}
 #splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
@@ -248,18 +249,17 @@ nav button.on{color:#111;font-weight:700}nav button.on i{background:var(--acc)}
 <div id="tapOv" style="display:none;position:fixed;inset:0;z-index:80;background:var(--bg);flex-direction:column;padding:18px 16px;gap:14px">
   <div class="row" style="justify-content:space-between"><b style="font-size:18px">Расставить тапами</b><button id="tapClose" class="chip" style="background:var(--card2)">Закрыть</button></div>
   <div id="tapSetup" style="display:flex;flex-direction:column;gap:12px">
-    <span class="mute" style="font-size:14px">Трек играет с начала. Слышишь, что строка началась, жми большую кнопку. Так пройди весь трек, комбо растёт, если не пропускаешь. Строку можно пропустить.</span>
+    <span class="mute" style="font-size:14px">Трек играет с начала. Слышишь, что строка началась, жми большую кнопку. Так пройди весь трек. Строку можно пропустить.</span>
     <span class="lbl">С какой строки начать</span><select id="tapLine" style="height:46px;border-radius:12px;background:var(--card);color:var(--fg);padding:0 12px;font:inherit"></select>
     <span class="lbl">С какой секунды включить трек</span><input id="tapFrom" autocomplete="off" style="height:46px;border-radius:12px;background:var(--card);color:var(--fg);padding:0 12px;font:inherit" placeholder="0:30">
     <span class="mute" style="font-size:12px">Обычно с 0:00. Формат 0:30 или 30.</span>
     <button class="btn acc" id="tapGo" style="height:54px">Поехали</button></div>
-  <div id="tapRun" style="display:none;flex:1;flex-direction:column;gap:14px">
-    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;text-align:center">
+  <div id="tapRun" style="display:none;flex:1;min-height:0;flex-direction:column;gap:14px">
+    <div style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:12px;text-align:center">
       <div id="tapBar"><b id="tapBarIn"></b></div>
       <div class="mute" id="tapCnt" style="font-size:13px"></div>
-      <div id="tapCombo"></div>
-      <div id="tapCur" style="font-family:var(--display);font-size:28px;line-height:1.2;word-break:break-word"></div>
-      <div id="tapNxt" class="mute" style="font-size:15px"></div></div>
+      <div id="tapCur" style="font-family:var(--display);font-size:28px;line-height:1.2;word-break:break-word;max-height:7.2em;overflow:hidden"></div>
+      <div id="tapNxt" class="mute" style="font-size:15px;max-height:3.4em;overflow:hidden"></div></div>
     <button class="btn acc" id="tapHit" style="height:96px;font-size:20px">СТРОКА НАЧАЛАСЬ</button>
     <div class="grid2"><button class="btn dark" id="tapSkip" style="height:48px">Пропустить строку</button><button class="btn dark" id="tapDone" style="height:48px">Готово</button></div></div>
 </div>
@@ -493,10 +493,10 @@ nav button.on{color:#111;font-weight:700}nav button.on i{background:var(--acc)}
   </div>
   <div class="card mk">
     <div class="row" style="justify-content:space-between;flex-wrap:nowrap">
-      <div class="mkh" style="white-space:nowrap"><b>4</b>Текст песни · обязательно</div>
+      <div class="mkh" style="white-space:nowrap"><b>4</b>Текст песни</div>
       <button class="chip" id="upNoText" style="height:34px;padding:0 14px;font-size:13px;background:var(--card2);white-space:nowrap;flex-shrink:0">Нет текста</button>
     </div>
-    <textarea id="upLyrics" rows="8" placeholder="Обязательно: вставь текст песни целиком, каждая строка с новой строки. По нему мы расставим строки по всему треку, а фрагмент для эдита ты выберешь потом."></textarea>
+    <textarea id="upLyrics" rows="8" placeholder="Вставь текст песни целиком, каждая строка с новой строки. По нему мы расставим строки по всему треку, а фрагмент для эдита ты выберешь потом."></textarea>
     <div class="mute" id="upNoTextInfo" style="display:none">Композиция без слов: эдит без субтитров, фрагмент выберем по самому яркому месту.</div>
   </div>
   <button class="btn acc" id="upSend" style="height:56px;font-size:16px">Загрузить</button>
@@ -534,7 +534,7 @@ nav button.on{color:#111;font-weight:700}nav button.on i{background:var(--acc)}
       <span id="dailySw" style="flex-shrink:0;width:48px;height:28px;border-radius:14px;background:var(--card2);position:relative;transition:background .2s"><i style="position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s"></i></span></button>
     <div id="autoSet" style="display:none;flex-direction:column;gap:12px">
       <div><div class="mute" style="font-size:13px;margin-bottom:6px">Время (по Москве)</div>
-        <input id="autoTime" type="time" step="300" style="height:44px;width:100%;border-radius:12px;background:var(--bg);border:1px solid #2A2A2E;color:#F2F2F0;font-size:16px;padding:0 12px"></div>
+        <input id="autoTime" type="time" step="300" style="height:44px;width:100%;border-radius:12px;background:var(--bg);border:2px solid #111;color:#111;font-size:16px;padding:0 12px"></div>
       <div><div class="mute" style="font-size:13px;margin-bottom:6px">Дни</div>
         <div id="autoDays" style="display:flex;gap:6px"><button class="chip" data-d="0" style="flex:1;padding:0">Пн</button><button class="chip" data-d="1" style="flex:1;padding:0">Вт</button><button class="chip" data-d="2" style="flex:1;padding:0">Ср</button><button class="chip" data-d="3" style="flex:1;padding:0">Чт</button><button class="chip" data-d="4" style="flex:1;padding:0">Пт</button><button class="chip" data-d="5" style="flex:1;padding:0">Сб</button><button class="chip" data-d="6" style="flex:1;padding:0">Вс</button></div></div>
       <div><div class="mute" style="font-size:13px;margin-bottom:6px">Треки</div>
@@ -1263,8 +1263,8 @@ $('#render').onclick = () => renderEdit().catch(err => {
     const L = cur.lines;
     $('#tapCnt').textContent = 'Строка ' + (TAP.i + 1) + ' из ' + L.length + ' · отмечено ' + TAP.taps.length;
     $('#tapBarIn').style.width = Math.round(100 * TAP.i / Math.max(1, L.length)) + '%';
-    $('#tapCombo').textContent = TAP.combo > 1 ? 'КОМБО ×' + TAP.combo : '';
     $('#tapCur').textContent = L[TAP.i] ? L[TAP.i].text : '';
+    { const n = (L[TAP.i] ? L[TAP.i].text.length : 0); $('#tapCur').style.fontSize = n > 70 ? '19px' : n > 45 ? '23px' : '28px'; }
     $('#tapNxt').textContent = L[TAP.i + 1] ? 'дальше: ' + L[TAP.i + 1].text : '';
   }
   function tapFinish() {
@@ -1300,17 +1300,17 @@ $('#render').onclick = () => renderEdit().catch(err => {
   $('#tapClose').onclick = () => { stopPlayback(); $('#tapOv').style.display = 'none'; };
   $('#tapGo').onclick = () => {
     const from = parseTime($('#tapFrom').value); if (isNaN(from)) return toast('Формат: 0:30 или 30');
-    TAP.i = +$('#tapLine').value; TAP.taps = []; TAP.combo = 0;
+    TAP.i = +$('#tapLine').value; TAP.taps = [];
     $('#tapSetup').style.display = 'none'; $('#tapRun').style.display = 'flex'; tapShow();
     startPlayback(from, DUR() + 5);
   };
   $('#tapHit').onclick = () => {
     if (!isPlaying()) return toast('Трек остановился — закрой и начни заново');
-    TAP.taps.push([TAP.i, Math.max(0, player.currentTime - 0.15)]); haptic(); TAP.combo++;   // поправка на реакцию пальца
+    TAP.taps.push([TAP.i, Math.max(0, player.currentTime - 0.15)]); haptic();   // поправка на реакцию пальца
     const hb = $('#tapHit'); hb.classList.remove('pop'); void hb.offsetWidth; hb.classList.add('pop');
     TAP.i++; if (TAP.i >= cur.lines.length) return tapFinish(); tapShow();
   };
-  $('#tapSkip').onclick = () => { TAP.combo = 0; TAP.i++; if (TAP.i >= cur.lines.length) return tapFinish(); tapShow(); };
+  $('#tapSkip').onclick = () => { TAP.i++; if (TAP.i >= cur.lines.length) return tapFinish(); tapShow(); };
   $('#tapDone').onclick = tapFinish;
   $('#fragAuto').onclick = () => {
     stopPlayback(); [cur.frag_start, cur.frag_end] = cur.autoFrag; drawFrag(); renderLiveLines();
@@ -1392,14 +1392,15 @@ $('#render').onclick = () => renderEdit().catch(err => {
   function renderStudioTracks() {
     const ready = tracks.filter(t => t.status === 'ready');
     $('#studioTrack').style.display = 'none';
+    if (!ready.find(t => t.id === selTrack && !t.needs_tap)) { const ok = ready.find(t => !t.needs_tap); selTrack = ok ? ok.id : null; }
     const box = $('#liveTracks'); box.style.display = 'flex';
     if (!ready.find(t => t.id === selTrack)) selTrack = ready[0] ? ready[0].id : null;
-    box.innerHTML = ready.length ? ready.map(t => `<button class="chip ${t.id === selTrack ? 'on' : ''}" data-st="${t.id}">«${esc(t.title)}»</button>`).join('')
+    box.innerHTML = ready.length ? ready.map(t => `<button class="chip ${t.id === selTrack ? 'on' : ''}${t.needs_tap ? ' lock' : ''}" data-st="${t.id}">«${esc(t.title)}»</button>`).join('')
       : '<span class="mute">Сначала загрузи трек во вкладке «Треки»</span>';
     const on = box.querySelector('.chip.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
     if (typeof paintCover === 'function' && selKind === 'cover') paintCover();
   }
-  $('#liveTracks').onclick = e => { const b = e.target.closest('[data-st]'); if (!b) return; selTrack = b.dataset.st; renderStudioTracks(); };
+  $('#liveTracks').onclick = e => { const b = e.target.closest('[data-st]'); if (!b) return; const tt = tracks.find(x => x.id === b.dataset.st); if (tt && tt.needs_tap) { toast('Сначала сыграй в тапалку: расставь строки'); return openLines(tt); } selTrack = b.dataset.st; renderStudioTracks(); };
   async function loadFoot() {
     const foot = await api('api/footage');
     if (!foot.find(f => f.key === selFoot)) selFoot = foot[0] ? foot[0].key : 'mix';
@@ -1485,7 +1486,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
   const coverVal = (k, sp) => covVals[k] !== undefined ? covVals[k] : (sp.from_track && selTrackObj() ? (sp.from_track === 'artist' ? (selTrackObj().artist || '') : selTrackObj().title) : (sp.default || ''));
 
   async function loadCoverReg() {
-    try { const r = await api('api/cover/styles'); if (r && r.styles && r.styles.length && r.formats && r.formats.length) covReg = r; } catch (e) {}
+    try { const r = await api('api/cover/styles'); if (r && r.styles && r.styles.length && r.formats && r.formats.length) { r.formats = r.formats.filter(f => f.id !== '1x1'); covReg = r; } } catch (e) {}
     if (!covReg.formats.find(x => x.id === selFmt)) selFmt = covReg.default.format;
     if (!covReg.styles.find(x => x.id === selStyle)) selStyle = covReg.default.style;
     paintCover();
