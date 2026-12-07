@@ -31,7 +31,7 @@ GAP = 40
 
 def _font(path: str | None, size: int, bold: bool = True) -> ImageFont.FreeTypeFont:
     f = ImageFont.truetype(path or str(FONTS / "inter.ttf"), size)
-    f.stroke = max(1, size // 22) if bold else 0       # inter.ttf — один начертательный вес, жирность добавляем обводкой
+    f.stroke = max(1, size // 22) if (bold and not path) else 0       # inter.ttf — один начертательный вес, жирность добавляем обводкой
     return f
 
 
@@ -135,7 +135,10 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
     # ---------- строки ----------
     L = [{"s": float(l["start"]) - start, "e": float(l["end"]) - start, "t": str(l["text"]).strip()}
          for l in lines if float(l["end"]) > start and float(l["start"]) < start + dur and str(l["text"]).strip()]
-    f_l = _font(font_path, 64)
+    ref = "Также хочется влюбляться"                  # широкий шрифт (Unbounded и т.п.) ужимаем, чтобы строки занимали столько же места, как Inter
+    f_ref, f_try = _font(None, 64), _font(font_path, 64)
+    sz = max(40, min(64, int(64 * f_ref.getlength(ref) / max(1.0, f_try.getlength(ref)))))
+    f_l = _font(font_path, sz)
     masks, cen, y = [], [], 0.0
     for l in L:
         m = _mask(_wrap(l["t"], f_l, LYR_W), f_l)
@@ -144,16 +147,16 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
         y += m.shape[0] + GAP
 
     def pos(t: float) -> float:
-        """Дробный номер строки «в фокусе»: строка меняется плавно за 0,5 с до начала следующей."""
+        """Дробный номер строки «в фокусе»: следующая встаёт ровно в момент начала (смена за ~0,3 с)."""
         if not L:
             return 0.0
         p = 0.0
         for i in range(len(L) - 1):
-            a = L[i + 1]["s"] - 0.5
-            if t >= L[i + 1]["s"]:
+            a = L[i + 1]["s"] - 0.05
+            if t >= a + 0.3:
                 p = i + 1.0
             elif t > a:
-                p = i + _smooth((t - a) / 0.5)
+                p = i + _smooth((t - a) / 0.3)
                 break
             else:
                 break
@@ -202,7 +205,8 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
 
         # строки
         p = pos(t)
-        if L:
+        shown = _smooth((t - (L[0]['s'] - 0.05)) / 0.3) if L else 0.0     # пока вокала нет, строк на экране нет
+        if L and shown > 0:
             i0 = int(math.floor(p))
             fr = p - i0
             yc = cen[i0] + (cen[min(i0 + 1, len(L) - 1)] - cen[i0]) * fr
@@ -212,9 +216,9 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
                 if j > p + 0.001:
                     a *= 1.0
                 top = int(CUR_Y + cen[j] - yc - masks[j].shape[0] / 2)
-                edge = _smooth((top + masks[j].shape[0] / 2 - 840) / 120) * (1 - _smooth((top - 1700) / 120))
+                edge = _smooth((top - 930) / 90) * (1 - _smooth((top + masks[j].shape[0] - 1800) / 110))
                 # при смене строки текущая слегка «стареет» в серый, новая белеет (a уже плавно меняется с p)
-                _blit(f, masks[j], LYR_X, top, a * edge)
+                _blit(f, masks[j], LYR_X, top + int(14 * (1 - shown)), a * edge * shown)
         # вход и выход
         if t < 0.5:
             f = (f.astype(np.float32) * (0.35 + 0.65 * _smooth(t / 0.5))).astype(np.uint8)
