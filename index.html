@@ -319,12 +319,12 @@ input[type=range]{accent-color:var(--acc)}
   <div class="seg demo-only" id="seg"><button class="on" data-t="edits">Эдиты</button><button data-t="stories">Сторис</button><button data-t="youtube">YouTube</button></div>
   <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Трек</span>
     <div class="card row" id="studioTrack" style="justify-content:space-between;padding:12px 14px"><span style="font-weight:600">«30» · припев 0:12–0:33</span><span class="mute">сменить</span></div><div id="liveTracks" style="display:none;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0 6px"></div></div>
-  <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Футажи</span><div id="foot" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+  <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Футажи</span><div id="foot" style="display:flex;flex-wrap:wrap;gap:8px;flex:none;min-height:38px;align-items:flex-start"></div>
     <button class="chip live-only" id="pickBtn" style="flex:none;width:100%;height:46px;min-height:46px;border:1.5px dashed #3A3A40;background:transparent;display:flex;align-items:center;justify-content:center">Выбрать кадры вручную</button></div>
   <div id="presetBlock" class="live-only" style="flex-direction:column;gap:8px"><span class="lbl">Стиль</span>
     <div id="presetRow" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
       <button class="tog on" data-pr="classic" style="height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><b>Классика</b><span class="mute" style="font-size:11px;font-weight:500">плавно, белый</span></button>
-      <button class="tog" data-pr="cyan" style="height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><b style="color:#2BC4FF">Циан</b><span class="mute" style="font-size:11px;font-weight:500">как у топовых эдитов</span></button>
+      <button class="tog" data-pr="cyan" style="height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><b>Циан</b><span class="mute" style="font-size:11px;font-weight:500">как у топовых эдитов</span></button>
       <button class="tog" data-pr="invert" style="height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><b>Инверсия</b><span class="mute" style="font-size:11px;font-weight:500">текст меняет цвет кадра</span></button>
       <button class="tog" data-pr="bw" style="height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><b>Ч/Б плёнка</b><span class="mute" style="font-size:11px;font-weight:500">строго и дорого</span></button>
     </div></div>

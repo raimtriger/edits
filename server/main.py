@@ -70,6 +70,17 @@ FOOTAGE_NAMES = {"city": "Город", "road": "Дорога", "night": "Ноч�
                  "mix": "Микс (всё)"}
 
 # ---------------- база ----------------
+try:        # страховка: копия базы раз в сутки перед работой (хранятся 7 последних), треки и тексты лежат в data/ и не трогаются обновлениями
+    import shutil as _sh
+    _db = DATA / "edits.db"
+    if _db.exists():
+        _bk = DATA / f"edits.db.bak-{time.strftime('%Y%m%d')}"
+        if not _bk.exists():
+            _sh.copy2(_db, _bk)
+        for _old in sorted(DATA.glob("edits.db.bak-*"))[:-7]:
+            _old.unlink(missing_ok=True)
+except Exception as _e:
+    print("db backup failed:", _e)
 db = sqlite3.connect(DATA / "edits.db", check_same_thread=False)
 db.row_factory = sqlite3.Row
 lock = threading.Lock()
@@ -92,6 +103,9 @@ with lock:
         db.execute("ALTER TABLE tracks ADD COLUMN instrumental INTEGER DEFAULT 0")  # композиция без слов
     db.execute("CREATE TABLE IF NOT EXISTS invites(code TEXT PRIMARY KEY, created REAL, used_by INTEGER, used_at REAL)")
     ucols = [r[1] for r in db.execute("PRAGMA table_info(users)")]
+    if "username" not in ucols:
+        db.execute("ALTER TABLE users ADD COLUMN username TEXT")                 # @ник без собаки, нижний регистр
+    db.execute("CREATE TABLE IF NOT EXISTS pending(username TEXT PRIMARY KEY, created REAL)")   # выдано по @нику, человек ещё не заходил
     if "allowed" not in ucols:
         db.execute("ALTER TABLE users ADD COLUMN allowed INTEGER DEFAULT 0")     # доступ в аппку (владелец — всегда)
         db.execute("UPDATE users SET allowed=1 WHERE is_owner=1")
@@ -114,13 +128,22 @@ def q(sql: str, args=(), one=False):
 
 def upsert_user(tg: dict) -> sqlite3.Row:
     name = " ".join(x for x in (tg.get("first_name"), tg.get("last_name")) if x) or tg.get("username") or "Артист"
+    un = (tg.get("username") or "").lower() or None
     u = q("SELECT * FROM users WHERE tg_id=?", (tg["id"],), one=True)
     if u:
-        return u
+        if un and u["username"] != un:
+            q("UPDATE users SET username=? WHERE tg_id=?", (un, tg["id"]))
+        if un and not u["allowed"] and q("SELECT 1 FROM pending WHERE username=?", (un,), one=True):
+            q("UPDATE users SET allowed=1 WHERE tg_id=?", (tg["id"],))
+            q("DELETE FROM pending WHERE username=?", (un,))
+        return q("SELECT * FROM users WHERE tg_id=?", (tg["id"],), one=True)
     first = q("SELECT COUNT(*) c FROM users", one=True)["c"] == 0
     owner = 1 if (tg["id"] in OWNER_IDS or (not OWNER_IDS and first)) else 0
-    q("INSERT INTO users(tg_id,name,is_owner,free_left,created,allowed) VALUES(?,?,?,?,?,?)",
-      (tg["id"], name, owner, FREE_EDITS, time.time(), owner))
+    pend = bool(un and q("SELECT 1 FROM pending WHERE username=?", (un,), one=True))
+    q("INSERT INTO users(tg_id,name,is_owner,free_left,created,allowed,username) VALUES(?,?,?,?,?,?,?)",
+      (tg["id"], name, owner, FREE_EDITS, time.time(), 1 if (owner or pend) else 0, un))
+    if pend:
+        q("DELETE FROM pending WHERE username=?", (un,))
     return q("SELECT * FROM users WHERE tg_id=?", (tg["id"],), one=True)
 
 
@@ -168,23 +191,39 @@ def _on_command(tg_user: dict, text: str):
         code = uuid.uuid4().hex[:10]
         q("INSERT INTO invites(code, created) VALUES(?,?)", (code, time.time()))
         bot.send_message(me_id, f"Одноразовая ссылка: https://t.me/{bot.username()}?start=inv_{code}\nПерешли человеку. После первого входа ссылка сгорит, доступ останется.")
-    elif cmd in ("/grant", "/revoke") and arg.lstrip("-").isdigit():
-        tid = int(arg)
-        if cmd == "/grant":
-            if not q("SELECT 1 FROM users WHERE tg_id=?", (tid,), one=True):
-                q("INSERT INTO users(tg_id,name,is_owner,free_left,created,allowed) VALUES(?,?,?,?,?,1)", (tid, "Гость", 0, FREE_EDITS, time.time()))
-            else:
-                q("UPDATE users SET allowed=1 WHERE tg_id=?", (tid,))
-            bot.send_message(me_id, f"Доступ выдан: {tid}")
-            bot.send_message(tid, "Тебе открыли доступ. Жми /start, чтобы войти.")
+    elif cmd in ("/grant", "/revoke") and arg:
+        who = arg.split()[0]
+        if who.lstrip("-").isdigit():
+            row = q("SELECT * FROM users WHERE tg_id=?", (int(who),), one=True)
+            un, tid = None, int(who)
         else:
-            q("UPDATE users SET allowed=0 WHERE tg_id=? AND is_owner=0", (tid,))
-            bot.send_message(me_id, f"Доступ закрыт: {tid}")
+            un = who.lstrip("@").lower()
+            row = q("SELECT * FROM users WHERE username=?", (un,), one=True)
+            tid = row["tg_id"] if row else None
+        label = ("@" + un) if un else who
+        if cmd == "/grant":
+            if row:
+                q("UPDATE users SET allowed=1 WHERE tg_id=?", (row["tg_id"],))
+                bot.send_message(me_id, f"Доступ выдан: {label}")
+                bot.send_message(row["tg_id"], "Тебе открыли доступ. Жми /start, чтобы войти.")
+            elif un:      # человек ещё не писал боту: доступ сработает сам, когда он зайдёт с этим ником
+                q("INSERT OR REPLACE INTO pending(username, created) VALUES(?,?)", (un, time.time()))
+                bot.send_message(me_id, f"{label} ещё не заходил. Как только откроет бота или аппку с этим ником, доступ включится сам. Скажи ему написать боту /start.")
+            else:
+                q("INSERT INTO users(tg_id,name,is_owner,free_left,created,allowed) VALUES(?,?,?,?,?,1)", (tid, "Гость", 0, FREE_EDITS, time.time()))
+                bot.send_message(me_id, f"Доступ выдан: {label}")
+                bot.send_message(tid, "Тебе открыли доступ. Жми /start, чтобы войти.")
+        else:
+            if un:
+                q("DELETE FROM pending WHERE username=?", (un,))
+            if row:
+                q("UPDATE users SET allowed=0 WHERE tg_id=? AND is_owner=0", (row["tg_id"],))
+            bot.send_message(me_id, f"Доступ закрыт: {label}" if (row or un) else f"Не нашёл {label}")
     elif cmd == "/users":
-        rows = q("SELECT tg_id,name,is_owner,allowed FROM users ORDER BY created")
-        bot.send_message(me_id, "\n".join(f"{'👑' if r['is_owner'] else ('✅' if r['allowed'] else '⛔')} {r['name']} · {r['tg_id']}" for r in rows) or "Пока никого")
+        rows = q("SELECT tg_id,name,username,is_owner,allowed FROM users ORDER BY created")
+        bot.send_message(me_id, "\n".join(f"{'👑' if r['is_owner'] else ('✅' if r['allowed'] else '⛔')} {r['name']} · " + (("@" + r["username"]) if r["username"] else str(r["tg_id"])) for r in rows) or "Пока никого")
     else:
-        bot.send_message(me_id, "Команды: /invite — личная ссылка, /grant ID — выдать доступ, /revoke ID — закрыть, /users — список")
+        bot.send_message(me_id, "Команды: /invite — личная ссылка, /grant @ник — выдать доступ, /revoke @ник — закрыть, /users — список (вместо @ника можно ID)")
 
 
 if bot:
