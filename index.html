@@ -75,6 +75,8 @@ main{flex:1;overflow-y:auto;padding:18px 18px 28px;-webkit-overflow-scrolling:to
 .covprev{position:relative;margin:0 auto;border-radius:14px;overflow:hidden;background:#101012;container-type:inline-size}
 .covprev .bg{position:absolute;inset:-12%;background:var(--cv,#333) center/cover;filter:blur(22px) saturate(1.2) brightness(.5)}
 .covprev .cd{position:absolute;aspect-ratio:1;border-radius:2.4cqw;background:var(--cv,#444) center/cover;box-shadow:0 14px 40px #000a}
+.covprev .kb{animation:kbreath 3.6s ease-in-out infinite;box-shadow:0 0 12cqw 2cqw color-mix(in srgb,var(--acc) 22%,#0000),0 14px 40px #000a}
+@keyframes kbreath{50%{transform:scale(1.03)}}
 .covprev .tx{position:absolute;text-align:center;font:500 7cqw var(--display);letter-spacing:.02em;line-height:1.15;text-shadow:0 2px 14px #000b}
 .covprev .tx small{display:block;font:500 3.4cqw var(--body);opacity:.8;margin-top:1.4cqw;letter-spacing:.04em}
 .covprev .ln{position:absolute;display:flex;flex-direction:column;gap:2.2cqw}
@@ -326,6 +328,18 @@ input[type=range]{accent-color:var(--acc)}
       <button class="tog" data-pr="invert" style="height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><b>Инверсия</b><span class="mute" style="font-size:11px;font-weight:500">текст меняет цвет кадра</span></button>
       <button class="tog" data-pr="bw" style="height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><b>Ч/Б плёнка</b><span class="mute" style="font-size:11px;font-weight:500">строго и дорого</span></button>
     </div></div>
+  <!-- ОБЛОЖКА: формат → стиль → предпросмотр → поля. Всё строится из GET /api/cover/styles (server/engine/cover_styles.py) -->
+  <div class="live-only" id="coverBox" style="flex-direction:column;gap:18px;display:none!important">
+    <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Формат</span>
+      <div class="fmtrow" id="fmtRow"></div>
+      <div class="mute" id="fmtHint" style="font-size:12px"></div></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Стиль анимации</span>
+      <div class="stylerow" id="styleRow"></div></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Предпросмотр</span>
+      <div class="covprev" id="covPrev"></div>
+      <div class="mute" id="styleDesc" style="font-size:12px"></div></div>
+    <div id="fieldsBox" style="display:flex;flex-direction:column;gap:12px"></div>
+  </div>
   <details id="adv" style="display:flex;flex-direction:column"><summary style="cursor:pointer;list-style:none;padding:12px 14px;border-radius:14px;background:var(--card);font-weight:600;font-size:14px;display:flex;justify-content:space-between;align-items:center">Тонкая настройка<span class="mute" style="font-size:12px;font-weight:500">анимация · регистр · цвет · шрифт</span></summary>
   <div style="margin-top:12px;display:flex;flex-direction:column"><div id="tplBlock" class="live-only" style="flex-direction:column;gap:8px"><span class="lbl">Мои сохранённые стили</span>
     <div id="tplRow" style="display:flex;flex-wrap:wrap;gap:8px"></div>
@@ -339,18 +353,6 @@ input[type=range]{accent-color:var(--acc)}
     <div class="live-only" style="flex-direction:column;gap:8px;margin-top:6px"><span class="lbl">Цвет текста</span>
       <div id="colRow" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"></div>
       <div class="mute" id="colHint" style="font-size:12px;min-height:16px"></div></div></div>
-  <!-- ОБЛОЖКА: формат → стиль → предпросмотр → поля. Всё строится из GET /api/cover/styles (server/engine/cover_styles.py) -->
-  <div class="live-only" id="coverBox" style="flex-direction:column;gap:18px;display:none!important">
-    <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Формат</span>
-      <div class="fmtrow" id="fmtRow"></div>
-      <div class="mute" id="fmtHint" style="font-size:12px"></div></div>
-    <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Стиль анимации</span>
-      <div class="stylerow" id="styleRow"></div></div>
-    <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Предпросмотр</span>
-      <div class="covprev" id="covPrev"></div>
-      <div class="mute" id="styleDesc" style="font-size:12px"></div></div>
-    <div id="fieldsBox" style="display:flex;flex-direction:column;gap:12px"></div>
-  </div>
   <div class="live-only" style="flex-direction:column;gap:8px"><span class="lbl">Шрифт</span>
     <div id="fontChips" style="display:flex;flex-wrap:wrap;gap:8px"></div>
     <input type="file" id="fontFile" class="vh">
@@ -1570,6 +1572,18 @@ $('#render').onclick = () => renderEdit().catch(err => {
     const card = land ? '<div class="cd" style="left:7%;top:12%;height:76%"></div>'
       : r < 1 ? '<div class="cd" style="left:15%;width:70%;top:17%"></div>' : '<div class="cd" style="left:20%;width:60%;top:9%"></div>';
     const lines = st.needs_lines ? `<div class="ln" style="${land ? 'left:48%;right:6%;top:16%' : 'left:10%;right:10%;top:84%'}"><span style="width:90%"></span><span class="hi" style="width:70%"></span><span style="width:80%"></span></div>` : '';
+    if (st.id === 'premiere_karaoke' && r < 1) {       // точная миниатюра плеера: обложка справа сверху, подписи, полоска, строки внизу
+      const ls = ((tr && tr.lines) || []).filter(l => !l.guess && tr.frag_start != null && l.end > tr.frag_start).slice(0, 4).map(l => l.text);
+      const rows = ls.length ? ls.map((t, i) => `<div style="opacity:${[.4, 1, .4, .16][i]};${i === 1 ? 'color:#fff' : ''}">${esc(t)}</div>`).join('')
+        : '<div style="opacity:.4">Предыдущая строка</div><div>Текущая строка песни</div><div style="opacity:.4">Следующая строка</div>';
+      box.innerHTML = `<div class="bg"></div><div style="position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 25%,#0000,#000a)"></div>
+        <div class="cd kb" style="right:8%;width:43%;top:11%"></div>
+        <div style="position:absolute;right:8%;top:40.5%;text-align:right;font-weight:800;font-size:4.4cqw;line-height:1.1">${esc(vals.title || (tr && tr.title) || '')}<small style="display:block;font-weight:500;font-size:3cqw;opacity:.6;margin-top:1cqw">${esc(vals.artist || (tr && tr.artist) || '')}</small></div>
+        <div style="position:absolute;right:8%;left:49%;top:47.5%;height:.7cqw;background:#fff4;border-radius:1cqw"><i style="position:absolute;left:0;top:0;bottom:0;width:38%;background:#fffd;border-radius:1cqw"></i><b style="position:absolute;left:38%;top:-.8cqw;width:2.3cqw;height:2.3cqw;margin-left:-1.1cqw;border-radius:50%;background:#fff"></b></div>
+        <div style="position:absolute;left:8%;right:8%;top:60%;font-weight:800;font-size:5.6cqw;line-height:1.2;display:flex;flex-direction:column;gap:2.6cqw;color:#fff9">${rows}</div>`
+        + (comboStatus() === 'ready' ? '' : '<div class="soon"><span>Скоро · анимация в разработке</span></div>');
+      $('#styleDesc').textContent = st.desc || ''; return;
+    }
     const vid = st.preview ? `<video src="${esc(st.preview)}" autoplay muted loop playsinline></video>` : '';
     box.innerHTML = `<div class="bg"></div>${card}${st.needs_lines && land ? '' : txt}${lines}${vid}`
       + (comboStatus() === 'ready' ? '' : '<div class="soon"><span>Скоро · анимация в разработке</span></div>');
