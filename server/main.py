@@ -43,6 +43,14 @@ BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
 WEBAPP_URL = os.environ.get("WEBAPP_URL", "")
 OWNER_IDS = {int(x) for x in os.environ.get("OWNER_IDS", "").replace(" ", "").split(",") if x}
 FREE_EDITS = int(os.environ.get("FREE_EDITS", "3"))
+PRO_DAILY = 20          # безлимитный доступ: не больше стольких роликов в сутки
+
+
+def is_pro(u) -> bool:
+    try:
+        return bool(u["plan_until"]) and u["plan_until"] > time.time()
+    except (KeyError, IndexError):
+        return False
 # страница может открываться с GitHub Pages (из России Cloudflare обрезает большие ответы),
 # тогда API вызывается с другого адреса. Список адресов страницы через запятую.
 CORS_ORIGINS = [o.strip().rstrip("/") for o in os.environ.get("CORS_ORIGINS", "https://raimtriger.github.io").split(",") if o.strip()]
@@ -126,7 +134,11 @@ with lock:
     ucols = [r[1] for r in db.execute("PRAGMA table_info(users)")]
     if "username" not in ucols:
         db.execute("ALTER TABLE users ADD COLUMN username TEXT")                 # @ник без собаки, нижний регистр
-    db.execute("CREATE TABLE IF NOT EXISTS pending(username TEXT PRIMARY KEY, created REAL)")   # выдано по @нику, человек ещё не заходил
+    if "plan_until" not in ucols:
+        db.execute("ALTER TABLE users ADD COLUMN plan_until REAL")               # безлимит до этой даты (не более PRO_DAILY роликов в сутки)
+    db.execute("CREATE TABLE IF NOT EXISTS pending(username TEXT PRIMARY KEY, created REAL)")
+    if "plan_days" not in [r[1] for r in db.execute("PRAGMA table_info(pending)")]:
+        db.execute("ALTER TABLE pending ADD COLUMN plan_days INTEGER")   # выдано по @нику, человек ещё не заходил
     if "allowed" not in ucols:
         db.execute("ALTER TABLE users ADD COLUMN allowed INTEGER DEFAULT 0")     # доступ в аппку (владелец — всегда)
         db.execute("UPDATE users SET allowed=1 WHERE is_owner=1")
@@ -154,15 +166,20 @@ def upsert_user(tg: dict) -> sqlite3.Row:
     if u:
         if un and u["username"] != un:
             q("UPDATE users SET username=? WHERE tg_id=?", (un, tg["id"]))
-        if un and not u["allowed"] and q("SELECT 1 FROM pending WHERE username=?", (un,), one=True):
+        pr = q("SELECT * FROM pending WHERE username=?", (un,), one=True) if un else None
+        if pr:
             q("UPDATE users SET allowed=1 WHERE tg_id=?", (tg["id"],))
+            if pr["plan_days"]:
+                q("UPDATE users SET plan_until=? WHERE tg_id=?", (time.time() + pr["plan_days"] * 86400, tg["id"]))
             q("DELETE FROM pending WHERE username=?", (un,))
         return q("SELECT * FROM users WHERE tg_id=?", (tg["id"],), one=True)
     first = q("SELECT COUNT(*) c FROM users", one=True)["c"] == 0
     owner = 1 if (tg["id"] in OWNER_IDS or (not OWNER_IDS and first)) else 0
-    pend = bool(un and q("SELECT 1 FROM pending WHERE username=?", (un,), one=True))
-    q("INSERT INTO users(tg_id,name,is_owner,free_left,created,allowed,username) VALUES(?,?,?,?,?,?,?)",
-      (tg["id"], name, owner, FREE_EDITS, time.time(), 1 if (owner or pend) else 0, un))
+    prow = q("SELECT * FROM pending WHERE username=?", (un,), one=True) if un else None
+    pend = bool(prow)
+    q("INSERT INTO users(tg_id,name,is_owner,free_left,created,allowed,username,plan_until) VALUES(?,?,?,?,?,?,?,?)",
+      (tg["id"], name, owner, FREE_EDITS, time.time(), 1 if (owner or pend) else 0, un,
+       time.time() + prow["plan_days"] * 86400 if (prow and prow["plan_days"]) else None))
     if pend:
         q("DELETE FROM pending WHERE username=?", (un,))
     return q("SELECT * FROM users WHERE tg_id=?", (tg["id"],), one=True)
@@ -240,11 +257,32 @@ def _on_command(tg_user: dict, text: str):
             if row:
                 q("UPDATE users SET allowed=0 WHERE tg_id=? AND is_owner=0", (row["tg_id"],))
             bot.send_message(me_id, f"Доступ закрыт: {label}" if (row or un) else f"Не нашёл {label}")
+    elif cmd == "/pro" and arg:        # /pro @ник [дней] — безлимит на срок (по умолчанию 30 дней), до 20 роликов в сутки
+        parts = arg.split()
+        who = parts[0]; days = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 30
+        days = max(1, min(days, 365))
+        if who.lstrip("-").isdigit():
+            row = q("SELECT * FROM users WHERE tg_id=?", (int(who),), one=True); un = None
+        else:
+            un = who.lstrip("@").lower(); row = q("SELECT * FROM users WHERE username=?", (un,), one=True)
+        label = ("@" + un) if un else who
+        if row:
+            base = max(time.time(), row["plan_until"] or 0)               # продление идёт от конца текущего срока
+            until = base + days * 86400
+            q("UPDATE users SET allowed=1, plan_until=? WHERE tg_id=?", (until, row["tg_id"]))
+            when = datetime.datetime.fromtimestamp(until).strftime("%d.%m.%Y")
+            bot.send_message(me_id, f"Безлимит для {label} до {when} (до {PRO_DAILY} роликов в день)")
+            bot.send_message(row["tg_id"], f"Тебе открыт безлимитный доступ до {when}: до {PRO_DAILY} роликов в день. Жми /start.")
+        elif un:
+            q("INSERT OR REPLACE INTO pending(username, created, plan_days) VALUES(?,?,?)", (un, time.time(), days))
+            bot.send_message(me_id, f"{label} ещё не заходил. Безлимит на {days} дн. включится сам, когда он откроет бота или аппку с этим ником.")
+        else:
+            bot.send_message(me_id, f"Не нашёл {label}. Укажи @ник")
     elif cmd == "/users":
-        rows = q("SELECT tg_id,name,username,is_owner,allowed FROM users ORDER BY created")
-        bot.send_message(me_id, "\n".join(f"{'👑' if r['is_owner'] else ('✅' if r['allowed'] else '⛔')} {r['name']} · " + (("@" + r["username"]) if r["username"] else str(r["tg_id"])) for r in rows) or "Пока никого")
+        rows = q("SELECT tg_id,name,username,is_owner,allowed,plan_until FROM users ORDER BY created")
+        bot.send_message(me_id, "\n".join(f"{'👑' if r['is_owner'] else ('⭐' if is_pro(r) else ('✅' if r['allowed'] else '⛔'))} {r['name']} · " + (("@" + r["username"]) if r["username"] else str(r["tg_id"])) for r in rows) or "Пока никого")
     else:
-        bot.send_message(me_id, "Команды: /invite — личная ссылка, /grant @ник — выдать доступ, /revoke @ник — закрыть, /users — список (вместо @ника можно ID)")
+        bot.send_message(me_id, "Команды: /invite — личная ссылка, /grant @ник — выдать доступ, /revoke @ник — закрыть, /pro @ник [дней] — безлимит на 30 дней (до 20 роликов в день), /users — список (вместо @ника можно ID)")
 
 
 if bot:
@@ -299,7 +337,7 @@ def edit_json(e: sqlite3.Row) -> dict:
 
 @app.get("/api/me")
 def me(u=Depends(current_user)):
-    return {"name": u["name"], "owner": bool(u["is_owner"]), "free_left": u["free_left"], "daily": bool(u["daily"]), "auto": auto_cfg(u)}
+    return {"name": u["name"], "owner": bool(u["is_owner"]), "free_left": u["free_left"], "pro_until": u["plan_until"] if is_pro(u) else None, "pro_daily": PRO_DAILY, "daily": bool(u["daily"]), "auto": auto_cfg(u)}
 
 
 AUTO_DEFAULT = {"on": False, "time": "10:00", "days": [0, 1, 2, 3, 4, 5, 6], "tracks": [], "style": "last"}
@@ -801,15 +839,20 @@ def make_edit(body: EditIn, u=Depends(current_user)):
     if not u["is_owner"]:
         if q("SELECT COUNT(*) c FROM edits WHERE status IN ('queued','rendering')", one=True)["c"] >= QUEUE_MAX:
             raise HTTPException(503, "сейчас много заявок — попробуй через несколько минут")
-        if u["free_left"] <= 0:
-            raise HTTPException(402, "бесплатные эдиты закончились")
-        q("UPDATE users SET free_left=free_left-1 WHERE id=?", (u["id"],))
+        if is_pro(u):
+            day0 = datetime.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+            if q("SELECT COUNT(*) c FROM edits WHERE user_id=? AND created>=? AND status!='error'", (u["id"], day0), one=True)["c"] >= PRO_DAILY:
+                raise HTTPException(429, f"на сегодня лимит {PRO_DAILY} роликов, завтра снова")
+        else:
+            if u["free_left"] <= 0:
+                raise HTTPException(402, "бесплатные эдиты закончились")
+            q("UPDATE users SET free_left=free_left-1 WHERE id=?", (u["id"],))
     eid = uuid.uuid4().hex
     font = body.font if (body.font in FONTS or user_font(u["id"], body.font)) else "inter"
     params = {"mode": "line", "bw": body.bw, "anim": body.anim if body.anim in ("fade", "pop", "rise", "blur", "spread", "drop", "glitch", "slide", "type", "letters", "stretch", "wipe", "flash", "smooth", "pulse", "alarm", "zoomin", "wobble", "mix") else "blur",
               "invert": bool(body.invert), "grade": "cyan" if body.grade == "cyan" else "", "case": body.case if body.case in ("upper", "lower") else "",
               "color": body.color if re.fullmatch(r"[0-9A-Fa-f]{6}", body.color or "") else "FFFFFF",
-              "footage": body.footage, "clips": [c for c in body.clips if c in clip_index()][:30], "font": font, "watermark": not u["is_owner"],
+              "footage": body.footage, "clips": [c for c in body.clips if c in clip_index()][:30], "font": font, "watermark": not (u["is_owner"] or is_pro(u)),
               "kind": "cover" if body.kind == "cover" else "edit", "caption": body.caption.strip().upper()[:24],
               **({"frag": frag} if frag else {}), **cover_params}
     q("INSERT INTO edits(id,user_id,track_id,params,status,created) VALUES(?,?,?,?,?,?)",
@@ -889,7 +932,9 @@ KEEP_VIDEO_DAYS = 3     # готовые видео уже в боте — фа�
 def fail_edit(e: sqlite3.Row, msg: str):
     """Ошибка монтажа: помечаем заявку и возвращаем списанный бесплатный эдит."""
     q("UPDATE edits SET status='error', error=? WHERE id=?", (msg[:300], e["id"]))
-    q("UPDATE users SET free_left=free_left+1 WHERE id=? AND is_owner=0", (e["user_id"],))
+    ou = q("SELECT * FROM users WHERE id=?", (e["user_id"],), one=True)
+    if ou and not is_pro(ou):
+        q("UPDATE users SET free_left=free_left+1 WHERE id=? AND is_owner=0", (e["user_id"],))
 
 
 def tg_of(user_id: int) -> int | None:
@@ -1115,7 +1160,7 @@ def daily_tick():
             continue                                                    # не тот день или ещё рано
         if q("SELECT 1 FROM edits WHERE user_id=? AND status IN ('queued','rendering')", (u["id"],), one=True):
             continue                                                    # дождёмся, пока закончится текущий
-        if not u["is_owner"] and u["free_left"] <= 0:
+        if not u["is_owner"] and not is_pro(u) and u["free_left"] <= 0:
             q("UPDATE users SET daily_last=? WHERE id=?", (today, u["id"]))
             continue
         # трек, на который эдитов меньше всего (чтобы по кругу шли разные), среди готовых
@@ -1129,11 +1174,11 @@ def daily_tick():
         lp = json.loads(last["params"]) if last else {}
         if cfg["style"] == "last" and lp:      # стиль берём из последнего эдита артиста, чтобы лента выглядела цельно
             params = {"mode": "line", **{k: lp[k] for k in ("bw", "footage", "font", "color", "case", "pos") if k in lp}}
-            params.update({"watermark": not u["is_owner"], "kind": "edit", "caption": "", "daily": True})
+            params.update({"watermark": not (u["is_owner"] or is_pro(u)), "kind": "edit", "caption": "", "daily": True})
         else:
             params = {"mode": "line", "bw": random.random() < 0.2, "footage": "mix",
-                      "font": lp.get("font") or "inter", "watermark": not u["is_owner"], "kind": "edit", "caption": "", "daily": True}
-        if not u["is_owner"]:
+                      "font": lp.get("font") or "inter", "watermark": not (u["is_owner"] or is_pro(u)), "kind": "edit", "caption": "", "daily": True}
+        if not u["is_owner"] and not is_pro(u):
             q("UPDATE users SET free_left=free_left-1 WHERE id=?", (u["id"],))
         q("INSERT INTO edits(id,user_id,track_id,params,status,created) VALUES(?,?,?,?,?,?)",
           (uuid.uuid4().hex, u["id"], t["id"], json.dumps(params), "queued", time.time()))

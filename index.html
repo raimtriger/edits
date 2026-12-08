@@ -354,7 +354,7 @@ nav button{height:62px}
     <label class="chip" for="lnCover" style="background:var(--card2);display:flex;align-items:center">Выбрать</label>
     <input type="file" id="lnCover" accept="image/*" class="vh">
   </div>
-  <div class="card live-only" id="tapWarn" style="display:none;flex-direction:column;gap:6px;padding:14px;border:1px solid var(--acc)"><b style="font-size:15px">Слова не поймались — времена примерные</b><span class="mute" style="font-size:13px">Так бывает на «та-та-та» и густом миксе. Расставь строки тапами, это минута.</span></div>
+  <div class="card live-only" id="tapWarn" style="display:none;flex-direction:column;gap:6px;padding:14px;border:1px solid var(--acc)"><b style="font-size:15px">Осталось поставить время строк</b><span class="mute" style="font-size:13px">Включи трек и жми на каждую строку, когда она начинается. Минуты хватит.</span></div>
   <button class="btn dark live-only" id="tapOpen" style="height:48px">Расставить строки тапами</button>
   <div id="lineList" style="display:flex;flex-direction:column;gap:8px"></div>
   <div class="mute" style="font-size:12px" id="linesNote">Жёлтым — припев, нашли сами. Шаг сдвига 0,1 с</div>
@@ -1126,9 +1126,10 @@ $('#render').onclick = () => renderEdit().catch(err => {
     { const av = $('#pAva'), ph = (TG && TG.initDataUnsafe && TG.initDataUnsafe.user && TG.initDataUnsafe.user.photo_url) || '';
       av.textContent = me.name.split(' ').map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
       if (ph) { av.textContent = ''; av.style.background = "var(--card2) url('" + ph + "') center/cover"; } }
-    $('#pPlan').textContent = me.owner ? 'Доступ «Основатель»' : 'Бесплатный доступ';
-    $('#pPlanSub').textContent = me.owner ? 'Безлимит · бесплатно' : 'Осталось эдитов: ' + me.free_left;
-    $('#homePill').textContent = me.owner ? 'Основатель · безлимит' : 'Бесплатно · осталось ' + me.free_left;
+    const proTo = me.pro_until ? new Date(me.pro_until * 1000).toLocaleDateString('ru-RU') : '';
+    $('#pPlan').textContent = me.owner ? 'Доступ «Основатель»' : proTo ? 'Безлимит' : 'Бесплатный доступ';
+    $('#pPlanSub').textContent = me.owner ? 'Безлимит · бесплатно' : proTo ? 'До ' + proTo + ' · до ' + me.pro_daily + ' роликов в день' : 'Осталось эдитов: ' + me.free_left;
+    $('#homePill').textContent = me.owner ? 'Основатель · безлимит' : proTo ? 'Безлимит до ' + proTo : 'Бесплатно · осталось ' + me.free_left;
     $('#homeHello').textContent = 'Привет, ' + first + '!';
     paintDaily();
   }
