@@ -51,6 +51,7 @@ class EditJob:
     lines: list[Line]
     footage: list[Path]
     out: Path
+    priority: list[Path] = field(default_factory=list)   # выбранные артистом клипы: идут первыми, потом остальные
     start: float | None = None  # откуда резать трек; None = с первой строки
     duration: float | None = None
     style: Style = field(default_factory=Style)
@@ -230,21 +231,41 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 # ---------- нарезка футажа ----------
 
-def plan_cuts(footage: list[Path], length: float, cut: float, rng: random.Random):
-    """Возвращает список (файл, offset, dur). Без повторов подряд."""
+def plan_cuts(footage: list[Path], length: float, cut: float, rng: random.Random, priority: list[Path] | None = None):
+    """Возвращает список (файл, offset, dur). Клипы не повторяются: сначала выбранные артистом (по порядку),
+    затем остальные вперемешку, каждый файл один раз. Если файлов не хватило на весь хронометраж, берём
+    ещё не использованные куски тех же файлов (без пересечений), и только в крайнем случае любой кусок."""
     durs = {p: probe_duration(p) for p in footage}
-    plan, t, last = [], 0.0, None
+    prio = [p for p in (priority or []) if p in durs and durs[p] > 0.3]
+    rest = [p for p in footage if p not in prio and durs[p] > 0.3]
+    rng.shuffle(rest)
+    pool = prio + rest or list(footage)
+    plan, t, used, qi = [], 0.0, {}, 0
     while t < length - 0.01:
         d = min(length - t, cut * rng.uniform(0.8, 1.25))
         if length - t - d < 0.4:      # не оставлять огрызок в конце
             d = length - t
-        choices = [p for p in footage if p != last and durs[p] > 0.3] or list(footage)
-        p = rng.choice(choices)
-        max_off = max(0.0, durs[p] - d - 0.05)
-        off = rng.uniform(0, max_off) if max_off > 0 else 0.0
-        plan.append((p, off, min(d, durs[p])))
+        if qi < len(pool):            # первый проход: каждый файл ровно один раз
+            p = pool[qi]; qi += 1
+            max_off = max(0.0, durs[p] - d - 0.05)
+            off = rng.uniform(0, max_off) if max_off > 0 else 0.0
+        else:                         # файлов не хватило: свободные куски тех же файлов, без пересечений
+            best = None
+            for p in rng.sample(pool, len(pool)):
+                max_off = max(0.0, durs[p] - d - 0.05)
+                for _ in range(25):
+                    o = rng.uniform(0, max_off) if max_off > 0 else 0.0
+                    if all(o + d <= a or o >= b for a, b in used.get(p, [])):
+                        best = (p, o); break
+                if best:
+                    break
+            if best is None:
+                p = rng.choice(pool); best = (p, 0.0)
+            p, off = best
+        dd = min(d, durs[p])
+        used.setdefault(p, []).append((off, off + dd))
+        plan.append((p, off, dd))
         t += d
-        last = p
     return plan
 
 
@@ -268,7 +289,7 @@ def render_edit(job: EditJob) -> Path:
     if length < 3:
         raise ValueError("отрывок слишком короткий")
 
-    plan = plan_cuts(job.footage, length, st.cut, rng)
+    plan = plan_cuts(job.footage, length, st.cut, rng, job.priority)
 
     with tempfile.TemporaryDirectory() as tmp:
         ass_path = Path(tmp) / "subs.ass"
@@ -286,21 +307,26 @@ def render_edit(job: EditJob) -> Path:
                 f"fps={FPS},setsar=1,format=yuv420p,trim=duration={d:.3f},setpts=PTS-STARTPTS[v{i}]"
             )
         chain = "".join(f"[v{i}]" for i in range(len(plan)))
-        look = []
+        tail = []
+        if st.darken > 0:
+            tail.append(f"eq=brightness={-st.darken:.2f}:contrast=1.05")
+        tail.append("vignette=PI/5")
+        look = []                 # окраска картинки: циан или ч/б
         if st.grade == "cyan":
             look.append("hue=s=0,colorchannelmixer=rr=0.10:gg=0.66:bb=1.0,eq=contrast=1.12")
         elif st.bw:
             look.append("hue=s=0")
-        if st.darken > 0:
-            look.append(f"eq=brightness={-st.darken:.2f}:contrast=1.05")
-        look.append("vignette=PI/5")
+        look_neg = ["hue=s=0"] if (st.bw and st.grade != "cyan") else []     # негатив для инверсии берём с цветной картинки, чтобы на циане он был виден
+        look += tail
+        look_neg += tail
         ass_arg = str(ass_path).replace("\\", "/").replace(":", "\\:")
         ass_f = (f"ass=filename='{ass_arg}':fontsdir='" + str(st.fonts_dir).replace("\\", "/").replace(":", "\\:") + "'"
                  if st.fonts_dir else f"ass='{ass_arg}'")
         if st.invert:
             # текст рисуем белым на чёрном (это маска) и в его контуре берём негатив картинки
-            parts.append(f"{chain}concat=n={len(plan)}:v=1:a=0,{','.join(look)},format=gbrp,split[ba][bb]")
-            parts.append("[bb]negate[bn]")
+            parts.append(f"{chain}concat=n={len(plan)}:v=1:a=0,format=gbrp,split[ba0][bb0]")
+            parts.append(f"[ba0]{','.join(look)},format=gbrp[ba]")
+            parts.append(f"[bb0]{','.join(look_neg)},format=gbrp,negate[bn]")
             parts.append(f"color=c=black:s={W}x{H}:r={FPS}:d={length:.3f},format=gbrp,{ass_f},format=gbrp[bm]")
             parts.append("[ba][bn][bm]maskedmerge,format=yuv420p[vout]")
         else:

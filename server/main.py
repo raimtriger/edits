@@ -1038,8 +1038,8 @@ def process_edit(e: sqlite3.Row):
     folder = FOOTAGE / p["footage"] if p["footage"] != "mix" else FOOTAGE
     clips = render.list_footage(folder) or render.list_footage(FOOTAGE)
     picked = [clip_index()[c] for c in (p.get("clips") or []) if c in clip_index()]
-    if picked:
-        clips = picked
+    if picked:      # выбранные идут первыми, остальные из библиотеки добивают хронометраж; ни один клип не повторяется
+        clips = picked + [c for c in clips if c not in picked]
     if not clips:
         raise RuntimeError("в библиотеке нет футажей — положи видео в /opt/edits/footage/")
     lines = [render.Line(l["start"], l["end"], l["text"], l.get("wt")) for l in json.loads(t["lines"]) if not l.get("guess")]
@@ -1064,7 +1064,7 @@ def process_edit(e: sqlite3.Row):
                       watermark="LUDUS EDITS" if p.get("watermark") else None)
     t0 = time.time()
     try:
-        render.render_edit(render.EditJob(audio=Path(t["audio"]), lines=frag or lines, footage=clips, out=out,
+        render.render_edit(render.EditJob(audio=Path(t["audio"]), lines=frag or lines, footage=clips, priority=picked, out=out,
                                           start=fs, duration=fe - fs, style=st))
     finally:
         tmp_fonts.cleanup()
