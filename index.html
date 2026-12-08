@@ -786,12 +786,7 @@ const TRACKS = [
   { t: '«Неземная»', s: 'Н', bg: '#FF8A5C', st: 'Проверь строки · 1 мин', c: 'var(--chorus)', go: 'lines' },
   { t: '«Мы»', s: 'М', bg: '#8C9BFF', st: 'Распознаём текст… 64%', c: 'var(--mute)', go: 'process' }
 ];
-$('#trackList').innerHTML = TRACKS.map(x => `
-  <button class="track" data-go="${x.go}">
-    <span class="cover" style="background:${x.bg}">${x.s}</span>
-    <span style="flex:1;display:flex;flex-direction:column;gap:4px"><b style="font-size:16px;font-weight:600">${x.t}</b><span style="font-size:13px;color:${x.c}">${x.st}</span></span>
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E6E74" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
-  </button>`).join('');
+$('#trackList').innerHTML = '<div class="mute" style="text-align:center;padding:20px">Загружаю треки…</div>';
 
 /* ---------- обработка ---------- */
 let procTimer = [];
@@ -1230,7 +1225,10 @@ $('#render').onclick = () => renderEdit().catch(err => {
     ready: ['Готов · проверь строки', '#111'], error: ['Ошибка', '#ff6b6b'] };
   const stLabel = t => t.status === 'ready' && t.needs_tap ? ['Расставь строки тапами', '#111'] : t.status === 'ready' && t.instrumental ? ['Готов · без слов', '#111'] : (ST[t.status] || ['', '']);
   async function loadTracks() {
-    tracks = await api('api/tracks'); renderTracks(); renderStudioTracks(); renderHome(); try { paintDaily(); } catch (e) {}
+    try { tracks = await api('api/tracks'); } catch (e) {
+      if (!tracks.length) $('#trackList').innerHTML = '<div class="mute" style="text-align:center;padding:20px">Сервер не ответил. Пробую ещё раз…</div>';
+      clearTimeout(loadTracks.t); loadTracks.t = setTimeout(() => loadTracks().catch(() => {}), 3000); throw e;
+    } renderTracks(); renderStudioTracks(); renderHome(); try { paintDaily(); } catch (e) {}
     clearTimeout(loadTracks.t);
     if (tracks.some(t => t.status === 'queued' || t.status === 'processing')) loadTracks.t = setTimeout(() => loadTracks().catch(() => {}), 4000);
   }
