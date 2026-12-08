@@ -268,11 +268,11 @@ nav button{height:62px}
     <span class="mute" style="font-size:12px">Обычно с 0:00. Формат 0:30 или 30.</span>
     <button class="btn acc" id="tapGo" style="height:54px">Поехали</button></div>
   <div id="tapRun" style="display:none;flex:1;min-height:0;flex-direction:column;gap:14px">
-    <div style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:12px;text-align:center">
-      <div id="tapBar"><b id="tapBarIn"></b></div>
-      <div class="mute" id="tapCnt" style="font-size:13px"></div>
-      <div id="tapCur" style="font-family:var(--display);font-size:28px;line-height:1.2;word-break:break-word;max-height:7.2em;overflow:hidden"></div>
-      <div id="tapNxt" class="mute" style="font-size:15px;max-height:3.4em;overflow:hidden"></div></div>
+    <div style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;gap:12px;text-align:center;padding-top:12vh">
+      <div id="tapBar" style="flex:none"><b id="tapBarIn"></b></div>
+      <div class="mute" id="tapCnt" style="font-size:13px;flex:none;height:18px"></div>
+      <div id="tapCur" style="font-family:var(--display);font-size:28px;line-height:1.2;word-break:break-word;height:7.2em;overflow:hidden;display:flex;align-items:center;justify-content:center"></div>
+      <div id="tapNxt" class="mute" style="font-size:15px;height:3.4em;overflow:hidden"></div></div>
     <button class="btn acc" id="tapHit" style="height:96px;font-size:20px">СТРОКА НАЧАЛАСЬ</button>
     <div class="grid2"><button class="btn dark" id="tapSkip" style="height:48px">Пропустить строку</button><button class="btn dark" id="tapDone" style="height:48px">Готово</button></div></div>
 </div>
@@ -1343,15 +1343,18 @@ $('#render').onclick = () => renderEdit().catch(err => {
     if (!TAP.taps.length) return toast('Ни одной строки не отметили');
     const src = cur.lines, cnt = {};
     src.forEach(l => { const k = tapKey(l.text); cnt[k] = (cnt[k] || 0) + 1; });
-    const out = TAP.taps.map(([ix, t], k) => {
+    const out = src.map(l => { const o = Object.assign({}, l); delete o.fb; return o; });   // весь текст остаётся, даже если нажали «Готово» раньше
+    const done = [];
+    TAP.taps.forEach(([ix, t], k) => {
       const nw = Math.max(1, src[ix].text.split(/\s+/).length), nxt = TAP.taps[k + 1] ? TAP.taps[k + 1][1] : 1e9;
       const end = Math.max(t + 0.5, Math.min(nxt - 0.05, t + Math.min(6, 1.2 + 0.5 * nw)));
-      return { text: src[ix].text, start: Math.round(t * 100) / 100, end: Math.round(end * 100) / 100, chorus: cnt[tapKey(src[ix].text)] > 1 };
+      out[ix] = { text: src[ix].text, start: Math.round(t * 100) / 100, end: Math.round(end * 100) / 100, chorus: cnt[tapKey(src[ix].text)] > 1 };
+      done.push(out[ix]);
     });
     cur.lines = out;
-    const first = out.find(l => l.chorus) || out[0];   // отрезок для ролика по умолчанию: припев, дальше артист двигает по секундам
+    const first = done.find(l => l.chorus) || done[0];   // отрезок для ролика по умолчанию: припев, дальше артист двигает по секундам
     cur.frag_start = Math.max(0, first.start - 2.5);
-    cur.frag_end = Math.min(out[out.length - 1].end + 0.4, cur.frag_start + 28);
+    cur.frag_end = Math.min(done[done.length - 1].end + 0.4, cur.frag_start + 28);
     cur.autoFrag = [cur.frag_start, cur.frag_end];
     clampFrag('s'); drawFrag(); renderLiveLines();
     $('#tapWarn').style.display = 'none';
