@@ -471,6 +471,33 @@ def fonts(u=Depends(current_user)):
     return out
 
 
+@app.post("/api/lip/save")
+async def lip_save(video: UploadFile = File(...), u=Depends(current_user)):
+    """Липсинг: ролик с субтитрами собран на телефоне, сервер только пересылает его в бот (ничего не кодирует)."""
+    ext = (Path(video.filename or "v.mp4").suffix or ".mp4").lower()
+    if ext not in (".mp4", ".webm", ".mov"):
+        raise HTTPException(400, "нужен mp4 или webm")
+    tmp = DATA / "edits" / f"lip_{uuid.uuid4().hex}{ext}"
+    size = 0
+    with open(tmp, "wb") as f:
+        while chunk := await video.read(1 << 20):
+            size += len(chunk)
+            if size > 120 * 1024 * 1024:
+                f.close(); tmp.unlink(missing_ok=True)
+                raise HTTPException(413, "ролик больше 120 МБ")
+            f.write(chunk)
+    try:
+        if not bot:
+            raise HTTPException(503, "бот не подключён")
+        if ext == ".webm":
+            bot.send_document(u["tg_id"], str(tmp), caption="Липсинг с субтитрами")
+        else:
+            bot.send_video(u["tg_id"], str(tmp), caption="Липсинг с субтитрами")
+    finally:
+        tmp.unlink(missing_ok=True)
+    return {"ok": True}
+
+
 @app.post("/api/fonts")
 async def upload_font(font: UploadFile = File(...), u=Depends(current_user)):
     ext = (Path(font.filename or "f.ttf").suffix or "").lower()

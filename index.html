@@ -228,9 +228,14 @@ html.acc-dark .btn.acc,html.acc-dark .chip.on,html.acc-dark .tog.on,html.acc-dar
 nav{height:auto;min-height:74px;padding-top:calc(env(safe-area-inset-bottom,0px) - 4px);padding-bottom:env(safe-area-inset-bottom,0px);grid-template-columns:repeat(4,1fr);align-items:center}
 nav button{height:62px}
 /* липсинг */
-#lipStage{position:relative;aspect-ratio:9/16;height:34vh;max-height:300px;margin:0 auto;background:#111;border:2px solid #111;overflow:hidden}
-#lipVid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
-#lipWord{position:absolute;left:6%;right:6%;top:62%;text-align:center;line-height:1.05;pointer-events:none;color:#fff;text-shadow:0 2px 0 #000,0 0 14px #000a}
+#lipStage{position:relative;margin:0 auto;background:#000;border:2px solid #111;overflow:hidden;touch-action:manipulation}
+#lipStage.full{position:fixed;inset:0;margin:auto;z-index:95;border:0}
+#lipVid,#lipCv{position:absolute;inset:0;width:100%;height:100%}
+#lipVid{object-fit:contain;background:#000}
+#lipCv{pointer-events:none}
+#lipFs{position:absolute;right:8px;bottom:8px;width:40px;height:40px;background:#111;color:#fff;font-size:20px;line-height:1;border:2px solid #fff;z-index:3}
+#lipStage.full #lipFs{top:calc(env(safe-area-inset-top,0px) + 56px);bottom:auto}
+.lsel{height:46px;border:2px solid #111;background:var(--card);color:var(--fg);padding:0 12px;font:inherit;width:100%;min-width:0;border-radius:6px}
 #lipRec{position:absolute;top:10px;left:10px;background:#E5322D;color:#fff;font:700 12px var(--body);padding:4px 8px;display:none}
 .lipst{flex:1;height:44px}
 /* старт */
@@ -400,6 +405,7 @@ nav button{height:62px}
       <div class="covprev" id="covPrev"></div>
       <div class="mute" id="styleDesc" style="font-size:12px"></div></div>
     <div id="fieldsBox" style="display:flex;flex-direction:column;gap:12px"></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Шрифт</span><div id="covFontChips" style="display:flex;flex-wrap:wrap;gap:8px"></div></div>
   </div>
   <details id="adv" style="display:flex;flex-direction:column"><summary style="cursor:pointer;list-style:none;padding:12px 14px;border-radius:14px;background:var(--card);font-weight:600;font-size:14px;display:flex;justify-content:space-between;align-items:center">Тонкая настройка<span class="mute" style="font-size:12px;font-weight:500">анимация · регистр · цвет · шрифт</span></summary>
   <div style="margin-top:12px;display:flex;flex-direction:column"><div id="tplBlock" class="live-only" style="flex-direction:column;gap:8px"><span class="lbl">Мои сохранённые стили</span>
@@ -613,16 +619,22 @@ nav button{height:62px}
 <!-- ЛИПСИНГ -->
 <section class="screen" data-s="lip">
   <div class="h1">Липсинг</div>
-  <span class="mute">Загрузи видео, где ты открываешь рот под трек. Запиши голос поверх, и слова появятся по одному в такт речи.</span>
+  <span class="mute">Выбери трек и загрузи видео, где ты открываешь рот под него. Запиши голос поверх, и слова появятся в такт речи.</span>
+  <span class="lbl">Трек</span>
+  <select id="lipTrack" class="lsel"><option value="">Свой текст (впишу ниже)</option></select>
   <label class="btn dark" id="lipPickL" style="height:52px;cursor:pointer;position:relative;overflow:hidden">Загрузить видео<input id="lipFile" type="file" accept="video/*" style="position:absolute;inset:0;opacity:0;width:100%;height:100%"></label>
-  <div id="lipStage" style="display:none"><video id="lipVid" playsinline muted preload="auto"></video><div id="lipWord"></div><div id="lipRec">● ЗАПИСЬ</div></div>
+  <div id="lipStage" style="display:none"><video id="lipVid" playsinline muted preload="auto"></video><canvas id="lipCv"></canvas><div id="lipRec">● ЗАПИСЬ</div><button id="lipFs" aria-label="Во весь экран">⤢</button></div>
   <div id="lipCtl" style="display:none;flex-direction:column;gap:12px">
     <div class="row" style="gap:10px"><button class="btn acc" id="lipRecBtn" style="flex:1">● Записать голос</button><button class="btn dark" id="lipPlay" style="flex:1" disabled>▶ Смотреть</button></div>
-    <span class="lbl">Текст слов (что говоришь)</span>
-    <textarea id="lipText" rows="3" placeholder="Вставь слова, которые произносишь, через пробел"></textarea>
-    <span class="lbl">Стиль слов</span>
-    <div class="seg" id="lipStyle" style="grid-template-columns:repeat(3,1fr)"><button class="on" data-ls="quiet">Тихо</button><button data-ls="loud">Кричалка</button><button data-ls="chaos">Хаос</button></div>
-    <span class="mute" id="lipMsg" style="font-size:12px">Пока это прототип: слова ложатся по голосу, ролик с субтитрами в файл ещё не рендерится.</span>
+    <span class="lbl">Весь текст трека</span>
+    <textarea id="lipText" rows="6" placeholder="Вставь весь текст песни, по строке на строку"></textarea>
+    <span class="lbl">Что произносишь в ролике</span>
+    <div class="row" style="gap:10px"><select id="lipFrom" class="lsel"></select><select id="lipTo" class="lsel"></select></div>
+    <span class="mute" style="font-size:12px">Выбери первую и последнюю строку из того, что звучит в видео. Остальной текст не нужен.</span>
+    <span class="lbl">Стиль субтитров</span>
+    <div class="seg" id="lipStyle" style="display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px"></div>
+    <button class="btn acc" id="lipSave" style="height:52px" disabled>Сохранить ролик в бот</button>
+    <span class="mute" id="lipMsg" style="font-size:12px">Сначала запиши голос.</span>
   </div>
 </section>
 
@@ -1112,6 +1124,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     if (!r.ok) { let m = 'Ошибка ' + r.status; try { m = (await r.json()).detail || m; } catch (e) {} if (r.status === 403 && m === 'Доступ закрыт') lockApp(); throw new Error(m); }
     return r.json();
   };
+  window.LE = { api, H, A, tracks: () => tracks, ff: k => ffName(k), fonts: () => fonts };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   navMap.upload = 'tracks';
   $('.upload').dataset.go = 'upload';
@@ -1532,7 +1545,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     mountBtn.disabled = true; mountBtn.style.opacity = .6; mountBtn.textContent = 'Отправляем…'; mountMsg.textContent = '';
     try {
       await api('api/edits', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ track_id: selTrack, mode, bw: $('#bw').classList.contains('on'), case: curCase(), anim: curAnim(), invert: $('#inv').classList.contains('on'), grade: $('#cyan').classList.contains('on') ? 'cyan' : '', color: selColor, footage: selFoot, clips: selClips, font: selFont,
+        body: JSON.stringify({ track_id: selTrack, mode, bw: $('#bw').classList.contains('on'), case: curCase(), anim: curAnim(), invert: $('#inv').classList.contains('on'), grade: $('#cyan').classList.contains('on') ? 'cyan' : '', color: selColor, footage: selFoot, clips: selClips, font: selKind === 'cover' ? (covFont || selFont) : selFont,
           ...(FR.custom ? { start: FR.start, length: FR.len } : {}), kind: selKind, caption: (cf.caption || 'ПРЕМЬЕРА').toUpperCase(), style: selStyle, format: selFmt, fields: cf }) });
       try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch (e) {}
       if (selKind !== 'cover') pushRecent();
@@ -1569,6 +1582,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     styles: [{ id: 'premiere_classic', title: 'Классика', tag: 'Премьера', desc: 'Обложка влетает с 3D-поворотом, пульсирует под бит, надпись набирается по буквам.',
       fields: ['caption'], formats: { '9x16': 'ready' }, preview: null }],
     default: { style: 'premiere_classic', format: '9x16' } };
+  let covFont = ''; try { covFont = localStorage.getItem('le_covfont') || ''; } catch (e) {}
   let covReg = COVER_FALLBACK, selStyle = COVER_FALLBACK.default.style, selFmt = COVER_FALLBACK.default.format;
   try { selStyle = localStorage.getItem('le_cstyle2') || selStyle; selFmt = localStorage.getItem('le_cfmt') || selFmt; } catch (e) {}
   const covVals = {};                                   // что пользователь уже набрал — не теряется при смене стиля
@@ -1594,7 +1608,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     box.style.width = r < 1 ? 'min(100%,' + (52 * r).toFixed(1) + 'vh)' : (r > 1.2 ? '100%' : 'min(100%,52vh)');
     box.style.setProperty('--cv', tr && tr.cover_url ? `url('${A(tr.cover_url)}')` : 'linear-gradient(135deg,#3b3b8f,#c0527a)');
     const main = vals.caption || vals.title || '', sub = vals.date || vals.artist || '';
-    const txt = `<div class="tx" style="${land ? 'left:48%;right:6%;top:50%;transform:translateY(-50%);text-align:left' : 'left:6%;right:6%;top:' + (r < 1 ? 70 : 74) + '%'};font-family:${selFont && fonts.length ? `'${ffName(selFont)}',` : ''}var(--display)">${esc(main)}${sub ? '<small>' + esc(sub) + '</small>' : ''}</div>`;
+    const txt = `<div class="tx" style="${land ? 'left:48%;right:6%;top:50%;transform:translateY(-50%);text-align:left' : 'left:6%;right:6%;top:' + (r < 1 ? 70 : 74) + '%'};font-family:${covFont && fonts.length ? `'${ffName(covFont)}',` : ''}var(--display)">${esc(main)}${sub ? '<small>' + esc(sub) + '</small>' : ''}</div>`;
     const card = land ? '<div class="cd" style="left:7%;top:12%;height:76%"></div>'
       : r < 1 ? '<div class="cd" style="left:15%;width:70%;top:17%"></div>' : '<div class="cd" style="left:20%;width:60%;top:9%"></div>';
     const lines = st.needs_lines ? `<div class="ln" style="${land ? 'left:48%;right:6%;top:16%' : 'left:10%;right:10%;top:84%'}"><span style="width:90%"></span><span class="hi" style="width:70%"></span><span style="width:80%"></span></div>` : '';
@@ -1664,9 +1678,17 @@ $('#render').onclick = () => renderEdit().catch(err => {
     $('#fontChips').innerHTML = fonts.map(f => `<button class="chip ${f.key === selFont ? 'on' : ''}" data-fn="${esc(f.key)}"
         style="font-family:'${ffName(f.key)}',var(--body);font-size:15px;display:flex;align-items:center;gap:8px">${esc(f.name)}${f.own ? `<span data-fdel="${esc(f.key.slice(2))}" aria-label="Удалить шрифт" style="opacity:.6;font-family:var(--body)">✕</span>` : ''}</button>`).join('')
       + `<label class="chip" for="fontFile" style="display:flex;align-items:center;border:1.5px dashed #3A3A40;background:transparent">+ Свой шрифт</label>`;
+    if (!fonts.find(f => f.key === covFont)) covFont = (fonts.find(f => f.key === 'benzin') || fonts.find(f => f.key === 'unbounded') || fonts[0] || {}).key || 'inter';   // по умолчанию Benzin, иначе Unbounded
+    $('#covFontChips').innerHTML = fonts.map(f => `<button class="chip ${f.key === covFont ? 'on' : ''}" data-fn="${esc(f.key)}" style="font-family:'${ffName(f.key)}',var(--body);font-size:15px">${esc(f.name)}</button>`).join('');
+    if (selKind === 'cover') paintPrev();
     if (!loadFonts.done) { loadFonts.done = 1; let had = ''; try { had = localStorage.getItem('le_font') || ''; } catch (e) {}
       if (!had) try { applyStyleObj(PRESETS.classic); } catch (e) {} }
   }
+  $('#covFontChips').onclick = e => {
+    const b = e.target.closest('[data-fn]'); if (!b) return;
+    covFont = b.dataset.fn; try { localStorage.setItem('le_covfont', covFont); } catch (err) {}
+    $$('#covFontChips [data-fn]').forEach(c => c.classList.toggle('on', c === b)); paintPrev();
+  };
   $('#fontChips').onclick = async e => {
     const del = e.target.closest('[data-fdel]');
     if (del) {
@@ -1979,16 +2001,111 @@ $('#render').onclick = () => renderEdit().catch(err => {
   loadCoverReg().catch(() => {});
 })();
 
-/* ---------- липсинг (прототип в браузере) ---------- */
+/* ---------- липсинг ---------- */
 (function lip() {
-  const vid = $('#lipVid'), stage = $('#lipStage'), ctl = $('#lipCtl'), W = $('#lipWord'), rec = $('#lipRec');
+  const vid = $('#lipVid'), stage = $('#lipStage'), ctl = $('#lipCtl'), cv = $('#lipCv'), rec = $('#lipRec');
   if (!vid) return;
-  let blob = null, aud = null, words = [], mr = null, chunks = [], stream = null, raf = 0, style = 'quiet', t0 = 0;
-  const FONTS = ["'Unbounded',sans-serif", "'Inter',sans-serif", "Georgia,serif", "'Courier New',monospace"];
-  const acc = () => getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || '#FFC60A';
+  let blob = null, aud = null, words = [], groups = [], mr = null, chunks = [], stream = null, raf = 0, style = 'mix', busy = false, ar = 9 / 16;
+  const fam = k => { const L = window.LE; return (L && L.ff ? "'" + L.ff(k) + "'," : '') + 'sans-serif'; };
+  const hash = n => { n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) | 0; n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d); n ^= n >>> 15; return (n >>> 0) / 4294967296; };
+  const fit = (c, txt, f, maxW, maxS) => { c.font = '100px ' + f; return Math.min(maxS, 100 * maxW / Math.max(1, c.measureText(txt).width)); };
+  const put = (c, txt, x, y, size, f, color, a, o = {}) => {
+    c.save(); c.globalAlpha = Math.max(0, Math.min(1, a)); c.font = size + 'px ' + f; c.fillStyle = color; c.textAlign = o.al || 'left'; c.textBaseline = 'middle';
+    if (o.sp && 'letterSpacing' in c) c.letterSpacing = o.sp + 'px';
+    if (o.glow) { c.shadowColor = o.glowC || color; c.shadowBlur = o.glow; } else if (o.shadow) { c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = o.shadow; }
+    c.fillText(txt, x, y); c.restore();
+  };
+  const ease = a => 1 - Math.pow(1 - Math.min(1, Math.max(0, a)), 3);
+  /* стили: n — сколько слов держим на экране, draw рисует накопленные слова группы */
+  const STY = {
+    poster: { name: 'Постер', n: 3, draw(c, W, H, v, u) {
+      const ys = { 1: [.5], 2: [.36, .62], 3: [.24, .5, .76] }[Math.min(3, v.length)], f = fam('rubica');
+      v.forEach((x, i) => { const t = x.w.toUpperCase(), sz = fit(c, t, f, W * .88, H * .3), k = ease(x.age / .28);
+        put(c, t, W / 2, H * ys[i] + (1 - k) * 24 * u, sz, f, '#F2C531', k, { al: 'center', shadow: 24 * u }); }); } },
+    red: { name: 'Красный стек', n: 4, draw(c, W, H, v, u) {
+      const f = fam('benzin'); let y = H * .2;
+      v.forEach(x => { const t = x.w.toUpperCase(), sz = fit(c, t, f, W * .86, W * .2), k = ease(x.age / .3);
+        y += sz * .55; put(c, t, W * .06 - (1 - k) * 40 * u, y, sz, f, '#E8312F', k, { shadow: 12 * u }); y += sz * .55; }); } },
+    scatter: { name: 'Разброс', n: 3, draw(c, W, H, v, u, g) {
+      const f = fam('kreadon'), sz = W * .105;
+      v.forEach((x, i) => { const t = x.w.toUpperCase(), h = hash(g.id * 31 + i * 7 + 3), k = ease(x.age / .3);
+        const X = W * (.1 + .5 * hash(g.id * 17 + i * 13 + 1)), Y = H * (.2 + .2 * i + .12 * h);
+        put(c, t, X, Y, sz, f, '#fff', k, { shadow: 10 * u, glow: (1 - k) * 18 * u, glowC: '#fff' }); }); } },
+    serif: { name: 'Серифы', n: 6, draw(c, W, H, v, u) {
+      const f = fam('cormorant'), sz = W * .14, rows = []; let row = '';
+      v.forEach(x => { const t = x.w.toLowerCase(); if (row && (row + ' ' + t).length > 12) { rows.push(row); row = t; } else row = row ? row + ' ' + t : t; }); if (row) rows.push(row);
+      const last = v[v.length - 1], k = ease(last.age / .3);
+      rows.forEach((r, i) => put(c, r, W * .12, H * .46 + (i - (rows.length - 1) / 2) * sz * 1.02, sz, f, '#fff', i === rows.length - 1 ? k : 1, { shadow: 14 * u })); } },
+    proj: { name: 'Проекция', n: 3, draw(c, W, H, v, u) {
+      const f = fam('oswald'); let y = H * .6;
+      v.forEach(x => { const t = x.w.toLowerCase(), sz = fit(c, t, f, W * .9, W * .22), k = ease(x.age / .4);
+        y += sz * .5; put(c, t, W / 2, y, sz, f, 'rgba(205,215,220,1)', .6 * k, { al: 'center', glow: 12 * u }); y += sz * .5; }); } },
+    quiet: { name: 'Тихо', n: 7, draw(c, W, H, v, u) {
+      const f = fam('kreadon'), t = v.map(x => x.w.toUpperCase()).join(' '), sz = fit(c, t, f, W * .8, W * .034), k = ease(v[v.length - 1].age / .3);
+      put(c, t, W / 2, H * .84, sz, f, '#fff', .55 + .45 * k, { al: 'center', shadow: 8 * u, sp: sz * .06 }); } },
+    cold: { name: 'Холод', n: 2, draw(c, W, H, v, u) {
+      const f = fam('bebas'); let y = H * .1;
+      v.forEach(x => { const t = x.w.toUpperCase(), sz = fit(c, t, f, W * .8, W * .17), k = ease(x.age / .35);
+        y += sz * .5; put(c, t, W * .06, y - (1 - k) * 16 * u, sz, f, '#D5D5D8', k * .95, { sp: sz * .1, shadow: 10 * u }); y += sz * .5; }); } }
+  };
+  const MIXSET = ['poster', 'red', 'scatter', 'serif', 'proj', 'cold'];
+  STY.mix = { name: 'Микс', n: 0 };
+  const styOf = li => style === 'mix' ? STY[MIXSET[Math.floor(hash(li + 11) * MIXSET.length)]] : STY[style];
+  $('#lipStyle').innerHTML = Object.keys(STY).map((k, i) => `<button class="tog ${k === style ? 'on' : ''}" data-ls="${k}" style="flex:none;padding:0 14px">${STY[k].name}</button>`).join('');
+  $('#lipStyle').onclick = e => { const b = e.target.closest('[data-ls]'); if (!b) return; style = b.dataset.ls; $$('#lipStyle button').forEach(x => x.classList.toggle('on', x === b)); regroup(); paint(vid.currentTime || 0); };
+
+  function regroup() {
+    groups = []; let gi = 0;
+    const byLine = {}; words.forEach(w => (byLine[w.li] = byLine[w.li] || []).push(w));
+    Object.keys(byLine).sort((a, b) => a - b).forEach(li => {
+      const st = styOf(+li), n = st.n || 3, ws = byLine[li];
+      for (let i = 0; i < ws.length; i += n) { const g = { id: gi++, st, words: ws.slice(i, i + n) }; g.words.forEach(w => (w.g = g)); groups.push(g); }
+    });
+  }
+  function stateAt(t) {
+    let k = -1; for (let i = 0; i < words.length; i++) { if (words[i].s <= t) k = i; else break; }
+    if (k < 0) return null; const w = words[k]; if (t > w.s + Math.max(1.6, w.e - w.s)) return null;
+    const g = w.g; return { g, v: g.words.filter(x => x.s <= t).map(x => ({ w: x.w, age: t - x.s })) };
+  }
+  function overlay(c, W, H, t) {
+    const S = stateAt(t); if (!S || !S.v.length) return; S.g.st.draw(c, W, H, S.v, W / 1080, S.g);
+  }
+  function paint(t) { const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); overlay(c, cv.width, cv.height, t); }
+
+  /* размер окна: целиком влезает в экран; в полном экране — на весь */
+  function fit2() {
+    const full = stage.classList.contains('full');
+    const maxW = full ? innerWidth : Math.min(stage.parentElement.clientWidth || innerWidth - 36, innerWidth - 36), maxH = full ? innerHeight : Math.round(innerHeight * .34);
+    let w = Math.min(maxW, maxH * ar), h = w / ar; w = Math.round(w); h = Math.round(h);
+    stage.style.width = w + 'px'; stage.style.height = h + 'px';
+    const d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * d); cv.height = Math.round(h * d); paint(vid.currentTime || 0);
+  }
+  addEventListener('resize', () => { if (stage.style.display !== 'none') fit2(); });
+  $('#lipFs').onclick = () => { stage.classList.toggle('full'); $('#lipFs').textContent = stage.classList.contains('full') ? '✕' : '⤢'; fit2(); };
+
+  /* трек и текст */
+  function warm() { const L = window.LE; if (!L || !document.fonts) return; Promise.all(['rubica', 'benzin', 'kreadon', 'cormorant', 'oswald', 'bebas'].map(k => document.fonts.load("40px '" + L.ff(k) + "'", 'Аб').catch(() => {}))).then(() => paint(vid.currentTime || 0)); }
+  function fillTracks() {
+    const L = window.LE; if (!L) return; warm(); const sel = $('#lipTrack'), keep = sel.value;
+    const ts = L.tracks().filter(t => t.status === 'ready' && (t.lines || []).length);
+    sel.innerHTML = '<option value="">Свой текст (впишу ниже)</option>' + ts.map(t => `<option value="${t.id}">${(t.title || '').replace(/</g, '&lt;')}</option>`).join('');
+    sel.value = ts.find(t => t.id === keep) ? keep : '';
+  }
+  $('#lipTrack').onchange = () => { const L = window.LE, t = L && L.tracks().find(x => x.id === $('#lipTrack').value); if (t) $('#lipText').value = t.lines.map(l => l.text).join('\n'); fillRange(); if (blob) build(); };
+  const lines = () => $('#lipText').value.split('\n').map(x => x.trim()).filter(Boolean);
+  function fillRange() {
+    const L = lines(), a = $('#lipFrom'), b = $('#lipTo'), fa = a.value, fb = b.value;
+    const opt = L.map((x, i) => `<option value="${i}">${i + 1}. ${x.replace(/</g, '&lt;').slice(0, 34)}</option>`).join('');
+    a.innerHTML = opt; b.innerHTML = opt;
+    a.value = fa && +fa < L.length ? fa : '0'; b.value = fb && +fb < L.length ? fb : String(Math.max(0, L.length - 1));
+  }
+  $('#lipText').oninput = () => { fillRange(); clearTimeout(lip.t); lip.t = setTimeout(() => { if (blob) build(); }, 500); };
+  $('#lipFrom').onchange = $('#lipTo').onchange = () => { if (blob) build(); };
+
   $('#lipFile').onchange = e => { const f = e.target.files[0]; if (!f) return;
-    vid.src = URL.createObjectURL(f); vid.load(); stage.style.display = 'block'; ctl.style.display = 'flex'; W.textContent = ''; blob = null; $('#lipPlay').disabled = true; };
-  $('#lipStyle').onclick = e => { const b = e.target.closest('[data-ls]'); if (!b) return; style = b.dataset.ls; $$('#lipStyle button').forEach(x => x.classList.toggle('on', x === b)); if (blob) build(); };
+    vid.src = URL.createObjectURL(f); vid.load(); stage.style.display = 'block'; ctl.style.display = 'flex'; blob = null; words = []; groups = []; $('#lipPlay').disabled = true; $('#lipSave').disabled = true; $('#lipMsg').textContent = 'Сначала запиши голос.';
+    vid.onloadedmetadata = () => { ar = (vid.videoWidth || 9) / (vid.videoHeight || 16); fit2(); }; fillTracks(); fillRange(); };
+
   async function startRec() {
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
     catch (e) { return toast('Нет доступа к микрофону. Разреши его в настройках Telegram'); }
@@ -2000,44 +2117,77 @@ $('#render').onclick = () => renderEdit().catch(err => {
     vid.onended = () => { if (mr && mr.state === 'recording') mr.stop(); };
   }
   $('#lipRecBtn').onclick = () => { if (mr && mr.state === 'recording') mr.stop(); else startRec(); };
-  /* голос -> границы речи -> слова по длине */
+
+  /* голос -> границы речи и паузы -> слова; границы строк прижимаем к паузам */
   async function build() {
-    const txt = $('#lipText').value.trim().split(/\s+/).filter(Boolean);
-    if (!blob) return; if (!txt.length) { $('#lipMsg').textContent = 'Впиши слова, которые говоришь, и выбери стиль'; $('#lipPlay').disabled = true; return; }
-    let vs = 0, ve = vid.duration || 5;
+    const L = lines(), a = +$('#lipFrom').value || 0, b = Math.max(a, +$('#lipTo').value || 0), part = L.slice(a, b + 1);
+    if (!blob) return;
+    if (!part.length) { $('#lipMsg').textContent = 'Вставь текст трека и выбери строки'; $('#lipPlay').disabled = true; $('#lipSave').disabled = true; return; }
+    let vs = 0, ve = vid.duration || 5, pauses = [];
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)(); const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
       const d = buf.getChannelData(0), win = Math.floor(buf.sampleRate * 0.02), rms = [];
       for (let i = 0; i + win < d.length; i += win) { let s = 0; for (let j = 0; j < win; j++) s += d[i + j] * d[i + j]; rms.push(Math.sqrt(s / win)); }
-      const mx = Math.max(...rms), th = Math.max(0.015, mx * 0.12); const a = rms.findIndex(x => x > th), b = rms.length - 1 - [...rms].reverse().findIndex(x => x > th);
-      if (a >= 0) { vs = a * 0.02; ve = Math.max(vs + 0.5, (b + 1) * 0.02); } try { ctx.close(); } catch (e) {}
+      const mx = Math.max(...rms), th = Math.max(0.015, mx * 0.12); const i0 = rms.findIndex(x => x > th), i1 = rms.length - 1 - [...rms].reverse().findIndex(x => x > th);
+      if (i0 >= 0) { vs = i0 * 0.02; ve = Math.max(vs + 0.5, (i1 + 1) * 0.02);
+        let run = -1; for (let i = i0; i <= i1; i++) { if (rms[i] <= th) { if (run < 0) run = i; } else { if (run >= 0 && (i - run) * 0.02 >= 0.18) pauses.push((run + i) / 2 * 0.02); run = -1; } } }
+      try { ctx.close(); } catch (e) {}
     } catch (e) {}
-    const wt = txt.map(w => Math.max(2, w.length) + 1), sum = wt.reduce((x, y) => x + y, 0); let t = vs; words = [];
-    txt.forEach((w, i) => { const dur = (ve - vs) * wt[i] / sum; words.push({ w, s: t, e: t + dur, i }); t += dur; });
-    aud = new Audio(URL.createObjectURL(blob)); $('#lipPlay').disabled = false;
-    $('#lipMsg').textContent = 'Голос с ' + vs.toFixed(1) + ' по ' + ve.toFixed(1) + ' с, слов: ' + txt.length + '. Жми «Смотреть».';
+    const toks = part.map((ln, li) => ln.split(/\s+/).filter(Boolean).map(w => ({ w, li })));
+    const lw = toks.map(ws => ws.reduce((x, o) => x + Math.max(2, o.w.length) + 1, 0)), sum = lw.reduce((x, y) => x + y, 0);
+    let t = vs; const bounds = [vs];
+    lw.forEach((x, i) => { t += (ve - vs) * x / sum; bounds.push(t); });
+    const free = pauses.slice();
+    for (let i = 1; i < bounds.length - 1; i++) { let bi = -1, bd = .5; free.forEach((p, k) => { const dd = Math.abs(p - bounds[i]); if (dd < bd) { bd = dd; bi = k; } }); if (bi >= 0) { bounds[i] = free[bi]; free.splice(bi, 1); } }
+    for (let i = 1; i < bounds.length; i++) if (bounds[i] <= bounds[i - 1] + .2) bounds[i] = bounds[i - 1] + .2;
+    words = []; toks.forEach((ws, li) => { const ww = ws.map(o => Math.max(2, o.w.length) + 1), sm = ww.reduce((x, y) => x + y, 0); let tt = bounds[li];
+      ws.forEach((o, k) => { const dur = (bounds[li + 1] - bounds[li]) * ww[k] / sm; words.push({ w: o.w, s: tt, e: tt + dur, li }); tt += dur; }); });
+    regroup();
+    aud = new Audio(URL.createObjectURL(blob)); $('#lipPlay').disabled = false; $('#lipSave').disabled = false;
+    $('#lipMsg').textContent = 'Голос с ' + vs.toFixed(1) + ' по ' + ve.toFixed(1) + ' с, слов: ' + words.length + '. Жми «Смотреть».';
   }
-  const look = (w, k) => {
-    const big = w.w.length >= 6 || k % 4 === 0;
-    if (style === 'quiet') return { f: FONTS[1], c: '#fff', fs: 30, tt: 'none', r: 0, fw: 700 };
-    if (style === 'loud') return { f: FONTS[0], c: big ? acc() : '#fff', fs: big ? 52 : 36, tt: 'uppercase', r: 0, fw: 800 };
-    const h = (w.i * 2654435761 >>> 0); return { f: FONTS[h % 4], c: [acc(), '#fff', '#FF4FA3', '#2DA8FF'][(h >> 3) % 4], fs: 28 + (h >> 5) % 30, tt: (h >> 9) % 2 ? 'uppercase' : 'none', r: ((h >> 11) % 11) - 5, fw: 800 };
-  };
-  function show(t) {
-    const w = words.find(x => t >= x.s && t < x.e);
-    if (!w) { W.textContent = ''; return; }
-    const L = look(w, w.i); W.textContent = w.w; Object.assign(W.style, { fontFamily: L.f, color: L.c, fontSize: L.fs + 'px', textTransform: L.tt, transform: 'rotate(' + L.r + 'deg)', fontWeight: L.fw });
-  }
-  function stopPlay() { cancelAnimationFrame(raf); try { aud && aud.pause(); vid.pause(); } catch (e) {} $('#lipPlay').textContent = '▶ Смотреть'; }
+
+  function stopPlay() { cancelAnimationFrame(raf); try { aud && aud.pause(); vid.pause(); } catch (e) {} $('#lipPlay').textContent = '▶ Смотреть'; paint(0); }
   window.lipStop = stopPlay;
   $('#lipPlay').onclick = () => {
     if (!vid.paused && !vid.ended && $('#lipPlay').textContent.startsWith('■')) return stopPlay();
     vid.muted = true; vid.currentTime = 0; aud.currentTime = 0; $('#lipPlay').textContent = '■ Стоп';
     Promise.all([vid.play(), aud.play()]).catch(() => toast('Не удалось включить, тапни ещё раз'));
-    const tick = () => { show(aud.currentTime); if (aud.ended || vid.ended) { W.textContent = ''; return stopPlay(); } raf = requestAnimationFrame(tick); }; tick();
+    const tick = () => { paint(aud.currentTime); if (aud.ended || vid.ended) return stopPlay(); raf = requestAnimationFrame(tick); }; tick();
   };
-  $('#lipText').oninput = () => { if (blob) { clearTimeout(lip.t); lip.t = setTimeout(build, 500); } };
-  const g0 = go; go = function (s) { if (s !== 'lip') stopPlay(); g0(s); };
+
+  /* сохранение: ролик собирается на телефоне (видео + субтитры + голос) и уходит в бот */
+  $('#lipSave').onclick = async () => {
+    if (busy || !words.length) return; stopPlay();
+    const L = window.LE; if (!L) return toast('Открой приложение из Telegram');
+    const vw = vid.videoWidth, vh = vid.videoHeight; if (!vw) return toast('Видео ещё не загрузилось');
+    const sc = Math.min(1, 1920 / Math.max(vw, vh)), W = Math.round(vw * sc / 2) * 2, H = Math.round(vh * sc / 2) * 2;
+    const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const c = oc.getContext('2d');
+    const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'], mt = types.find(x => window.MediaRecorder && MediaRecorder.isTypeSupported(x));
+    if (!mt) return toast('Этот телефон не умеет записывать ролик. Обнови iOS');
+    busy = true; $('#lipSave').disabled = true;
+    const ea = new Audio(URL.createObjectURL(blob)); const AC = new (window.AudioContext || window.webkitAudioContext)();
+    try { await AC.resume(); } catch (e) {}
+    const dest = AC.createMediaStreamDestination(); AC.createMediaElementSource(ea).connect(dest);
+    const st = oc.captureStream(30); dest.stream.getAudioTracks().forEach(t => st.addTrack(t));
+    const out = []; const r = new MediaRecorder(st, { mimeType: mt, videoBitsPerSecond: 14e6 });
+    r.ondataavailable = e => e.data.size && out.push(e.data);
+    const done = new Promise(res => { r.onstop = res; });
+    vid.muted = true; vid.currentTime = 0; r.start(500);
+    await Promise.all([vid.play(), ea.play()]).catch(() => {});
+    $('#lipMsg').textContent = 'Собираю ролик. Не сворачивай приложение…';
+    await new Promise(res => { const tick = () => { c.drawImage(vid, 0, 0, W, H); overlay(c, W, H, ea.currentTime); $('#lipMsg').textContent = 'Собираю ролик: ' + ea.currentTime.toFixed(0) + ' с. Не сворачивай приложение…';
+      if (ea.ended || vid.ended) return res(); requestAnimationFrame(tick); }; tick(); });
+    r.stop(); vid.pause(); await done; try { AC.close(); } catch (e) {}
+    const file = new Blob(out, { type: mt.split(';')[0] }); const fd = new FormData(); fd.append('video', file, 'lip.' + (mt.includes('mp4') ? 'mp4' : 'webm'));
+    $('#lipMsg').textContent = 'Отправляю в бот…';
+    try { const rs = await fetch(L.A('api/lip/save'), { method: 'POST', headers: L.H, body: fd }); const j = await rs.json().catch(() => ({})); if (!rs.ok) throw new Error(j.detail || 'Ошибка ' + rs.status);
+      $('#lipMsg').textContent = 'Готово ✓ Ролик пришёл в бот.'; toast('Ролик в боте ✓'); }
+    catch (e) { $('#lipMsg').textContent = 'Не отправилось: ' + e.message; }
+    busy = false; $('#lipSave').disabled = false; paint(0);
+  };
+  window.__lipTest = (txt, st, t) => { style = st; const L = txt.split('\n'); words = []; let tt = 0; L.forEach((ln, li) => ln.split(' ').forEach(w => { words.push({ w, s: tt, e: tt + .5, li }); tt += .5; })); regroup(); ar = 9 / 16; stage.style.display = 'block'; fit2(); paint(t); };
+  const g0 = go; go = function (s) { if (s !== 'lip') { stopPlay(); stage.classList.remove('full'); } else fillTracks(); g0(s); };
 })();
 </script>
 </body>
