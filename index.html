@@ -77,7 +77,8 @@ main{flex:1;overflow-y:auto;padding:18px 18px 28px;-webkit-overflow-scrolling:to
 .covprev .cd{position:absolute;aspect-ratio:1;border-radius:2.4cqw;background:var(--cv,#444) center/cover;box-shadow:0 14px 40px #000a}
 .covprev .kb{animation:kbreath 3.6s ease-in-out infinite;box-shadow:0 0 12cqw 2cqw color-mix(in srgb,var(--acc) 22%,#0000),0 14px 40px #000a}
 @keyframes kbreath{50%{transform:scale(1.03)}}
-.covprev .tx{position:absolute;text-align:center;font:500 7cqw var(--display);letter-spacing:.02em;line-height:1.15;text-shadow:0 2px 14px #000b}
+.covprev{color:#fff}.sty .th{color:#fff}
+.covprev .tx{color:#fff;position:absolute;text-align:center;font:500 7cqw var(--display);letter-spacing:.02em;line-height:1.15;text-shadow:0 2px 14px #000b}
 .covprev .tx small{display:block;font:500 3.4cqw var(--body);opacity:.8;margin-top:1.4cqw;letter-spacing:.04em}
 .covprev .ln{position:absolute;display:flex;flex-direction:column;gap:2.2cqw}
 .covprev .ln span{display:block;height:2.4cqw;border-radius:2cqw;background:#fff4}.covprev .ln span.hi{background:var(--acc)}
@@ -404,7 +405,7 @@ nav button{height:62px}
   <div style="margin-top:12px;display:flex;flex-direction:column"><div id="tplBlock" class="live-only" style="flex-direction:column;gap:8px"><span class="lbl">Мои сохранённые стили</span>
     <div id="tplRow" style="display:flex;flex-wrap:wrap;gap:8px"></div>
     <div id="recRow" style="display:none;flex-wrap:wrap;gap:8px;align-items:center"></div></div></div>
-  <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><span class="lbl">Цвет видео</span>
+  <div id="gradeBlock" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><span class="lbl">Цвет видео</span>
     <div class="grid3"><button class="tog on" id="gNone">Как есть</button><button class="tog" id="bw">Ч/Б</button><button class="tog" id="cyan">Циан</button></div>
     <div class="mute" style="font-size:12px">Окраска всех кадров ролика. К тексту не относится.</div></div>
   <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><span class="lbl">Текст</span>
@@ -1545,6 +1546,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
   function paintKind() {
     $$('#kindSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === selKind));
     const cov = selKind === 'cover';
+    $('#gradeBlock').style.display = cov ? 'none' : 'flex';
     footBlock.style.display = cov ? 'none' : ''; modeBlock.style.display = cov ? 'none' : ''; $('#tplBlock').style.setProperty('display', cov ? 'none' : 'flex', 'important');
     $('#coverBox').style.setProperty('display', cov ? 'flex' : 'none', 'important');
     $('#presetBlock').style.setProperty('display', cov ? 'none' : 'flex', 'important');
@@ -1564,7 +1566,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
       fields: ['caption'], formats: { '9x16': 'ready' }, preview: null }],
     default: { style: 'premiere_classic', format: '9x16' } };
   let covReg = COVER_FALLBACK, selStyle = COVER_FALLBACK.default.style, selFmt = COVER_FALLBACK.default.format;
-  try { selStyle = localStorage.getItem('le_cstyle') || selStyle; selFmt = localStorage.getItem('le_cfmt') || selFmt; } catch (e) {}
+  try { selStyle = localStorage.getItem('le_cstyle2') || selStyle; selFmt = localStorage.getItem('le_cfmt') || selFmt; } catch (e) {}
   const covVals = {};                                   // что пользователь уже набрал — не теряется при смене стиля
   const curStyle = () => covReg.styles.find(x => x.id === selStyle) || covReg.styles[0];
   const curFmt = () => covReg.formats.find(x => x.id === selFmt) || covReg.formats[0];
@@ -1576,7 +1578,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
   const coverVal = (k, sp) => covVals[k] !== undefined ? covVals[k] : (sp.from_track && selTrackObj() ? (sp.from_track === 'artist' ? (selTrackObj().artist || '') : selTrackObj().title) : (sp.default || ''));
 
   async function loadCoverReg() {
-    try { const r = await api('api/cover/styles'); if (r && r.styles && r.styles.length && r.formats && r.formats.length) { r.formats = r.formats.filter(f => f.id !== '1x1'); covReg = r; } } catch (e) {}
+    try { const r = await api('api/cover/styles'); if (r && r.styles && r.styles.length && r.formats && r.formats.length) { r.formats = r.formats.filter(f => f.id !== '1x1'); r.styles = r.styles.filter(x => x.id !== 'glow'); covReg = r; } } catch (e) {}
     if (!covReg.formats.find(x => x.id === selFmt)) selFmt = covReg.default.format;
     if (!covReg.styles.find(x => x.id === selStyle)) selStyle = covReg.default.style;
     paintCover();
@@ -1638,7 +1640,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     }
   }
   $('#fmtRow').onclick = e => { const b = e.target.closest('[data-fm]'); if (!b) return; selFmt = b.dataset.fm; try { localStorage.setItem('le_cfmt', selFmt); } catch (err) {} paintCover(); };
-  $('#styleRow').onclick = e => { const b = e.target.closest('[data-sty]'); if (!b) return; selStyle = b.dataset.sty; try { localStorage.setItem('le_cstyle', selStyle); } catch (err) {} paintCover(); };
+  $('#styleRow').onclick = e => { const b = e.target.closest('[data-sty]'); if (!b) return; selStyle = b.dataset.sty; try { localStorage.setItem('le_cstyle2', selStyle); } catch (err) {} paintCover(); };
   $('#fieldsBox').oninput = e => { const i = e.target.closest('[data-f]'); if (i) { covVals[i.dataset.f] = i.value; paintPrev(); } };
   $('#kindSeg').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; selKind = b.dataset.k; paintKind(); };
 
