@@ -736,7 +736,7 @@ class EditIn(BaseModel):
     mode: str = "line"
     bw: bool = False
     color: str = "FFFFFF"     # цвет текста эдита, hex RRGGBB
-    anim: str = "fade"        # появление текста
+    anim: str = "blur"        # появление текста
     invert: bool = False      # инверсия цвета под текстом
     grade: str = ""           # "" / "cyan"
     case: str = ""            # "upper" / "lower" / "" — регистр текста эдита
@@ -748,6 +748,8 @@ class EditIn(BaseModel):
     style: str = cover_styles.DEFAULT_STYLE    # стиль анимации обложки, см. engine/cover_styles.py
     format: str = cover_styles.DEFAULT_FORMAT  # формат видео: 9x16 / 16x9 / 1x1
     fields: dict = {}                          # поля стиля: caption, artist, title, date
+    start: float | None = None                 # секунда трека, с которой играет ролик (None — отрывок трека, обычно припев)
+    length: float | None = None                # длина ролика, сек
 
 
 @app.post("/api/edits")
@@ -757,6 +759,12 @@ def make_edit(body: EditIn, u=Depends(current_user)):
         raise HTTPException(400, "трек ещё не готов")
     if t["lines"] and any(l.get("fb") for l in json.loads(t["lines"])):
         raise HTTPException(400, "сначала расставь строки тапами: открой трек и нажми «Расставить строки тапами»")
+    frag = None
+    if body.start is not None:
+        dur = float(t["duration"] or 0) or (t["frag_end"] or 30)
+        fs0 = max(0.0, min(float(body.start), max(0.0, dur - 3)))
+        ln0 = max(5.0, min(float(body.length or ((t["frag_end"] or 0) - (t["frag_start"] or 0)) or 28), 60.0))
+        frag = [round(fs0, 2), round(min(dur, fs0 + ln0), 2)]
     cover_params = {}
     if body.kind == "cover":
         if not (t["cover"] and Path(t["cover"]).exists()):
@@ -778,12 +786,12 @@ def make_edit(body: EditIn, u=Depends(current_user)):
         q("UPDATE users SET free_left=free_left-1 WHERE id=?", (u["id"],))
     eid = uuid.uuid4().hex
     font = body.font if (body.font in FONTS or user_font(u["id"], body.font)) else "inter"
-    params = {"mode": "line", "bw": body.bw, "anim": body.anim if body.anim in ("fade", "pop", "rise", "blur", "spread", "drop", "glitch", "mix") else "fade",
+    params = {"mode": "line", "bw": body.bw, "anim": body.anim if body.anim in ("fade", "pop", "rise", "blur", "spread", "drop", "glitch", "slide", "type", "mix") else "blur",
               "invert": bool(body.invert), "grade": "cyan" if body.grade == "cyan" else "", "case": body.case if body.case in ("upper", "lower") else "",
               "color": body.color if re.fullmatch(r"[0-9A-Fa-f]{6}", body.color or "") else "FFFFFF",
               "footage": body.footage, "clips": [c for c in body.clips if c in clip_index()][:30], "font": font, "watermark": not u["is_owner"],
               "kind": "cover" if body.kind == "cover" else "edit", "caption": body.caption.strip().upper()[:24],
-              **cover_params}
+              **({"frag": frag} if frag else {}), **cover_params}
     q("INSERT INTO edits(id,user_id,track_id,params,status,created) VALUES(?,?,?,?,?,?)",
       (eid, u["id"], t["id"], json.dumps(params), "queued", time.time()))
     wake.set()
@@ -999,8 +1007,8 @@ def process_cover(e: sqlite3.Row, t: sqlite3.Row, p: dict):
     if cover_styles.STYLE_BY_ID.get(style, {}).get("needs_lines"):
         lines = [{"start": l["start"], "end": l["end"], "text": l["text"]} for l in json.loads(t["lines"]) if not l.get("guess")]
     run_job("cover", {"style": style, "format": fmt, "fields": fields, "lines": lines,
-                      "cover": t["cover"], "audio": t["audio"], "out": str(out), "start": t["frag_start"],
-                      "dur": t["frag_end"] - t["frag_start"], "font_path": font_path}, timeout=1200)
+                      "cover": t["cover"], "audio": t["audio"], "out": str(out), "start": (p.get("frag") or [t["frag_start"], t["frag_end"]])[0],
+                      "dur": (p.get("frag") or [t["frag_start"], t["frag_end"]])[1] - (p.get("frag") or [t["frag_start"], t["frag_end"]])[0], "font_path": font_path}, timeout=1200)
     q("UPDATE edits SET status='done', video=? WHERE id=?", (str(out), e["id"]))
     chat = tg_of(e["user_id"])
     if bot and chat:
@@ -1021,7 +1029,7 @@ def process_edit(e: sqlite3.Row):
     if not clips:
         raise RuntimeError("в библиотеке нет футажей — положи видео в /opt/edits/footage/")
     lines = [render.Line(l["start"], l["end"], l["text"], l.get("wt")) for l in json.loads(t["lines"]) if not l.get("guess")]
-    fs, fe = t["frag_start"], t["frag_end"]
+    fs, fe = p.get("frag") or (t["frag_start"], t["frag_end"])
     frag = [l for l in lines if l.end > fs and l.start < fe]
     out = DATA / "edits" / f"{e['id']}.mp4"
     # шрифты для libass: комплект + шрифт артиста, если выбран
@@ -1038,7 +1046,7 @@ def process_edit(e: sqlite3.Row):
             os.symlink(uf["path"], Path(tmp_fonts.name) / ("user" + Path(uf["path"]).suffix))
             family = uf["family"]
     st = render.Style(mode=p["mode"], bw=p["bw"], color=p.get("color", "FFFFFF"), seed=random.randint(1, 10**9), font=family,
-                      letter_case=p.get("case", ""), anim=p.get("anim", "fade"), invert=bool(p.get("invert")), grade=p.get("grade", ""), font_size=int(72 * 0.75 * scale), fonts_dir=tmp_fonts.name,
+                      letter_case=p.get("case", ""), anim=p.get("anim", "blur"), invert=bool(p.get("invert")), grade=p.get("grade", ""), font_size=int(72 * 0.75 * scale), fonts_dir=tmp_fonts.name,
                       watermark="LUDUS EDITS" if p.get("watermark") else None)
     t0 = time.time()
     try:

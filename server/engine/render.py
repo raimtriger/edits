@@ -35,7 +35,7 @@ class Style:
     color: str = "FFFFFF"       # цвет текста, hex RRGGBB
     cut: float = 1.0            # средняя длина склейки, сек
     darken: float = 0.10        # затемнение под текст (0..0.4)
-    anim: str = "fade"          # появление текста: fade / pop / rise / blur / spread / drop / glitch / mix
+    anim: str = "blur"          # появление текста: blur / pop / slide / type / spread / glitch / fade / rise / drop / mix
     invert: bool = False        # текст инвертирует цвета картинки под собой
     grade: str = ""             # цветокоррекция: "" / "cyan"
     letter_case: str = ""        # "upper" / "lower" / "" — как в тексте
@@ -112,13 +112,13 @@ def _anim_line(kind: str, cx: int, cy: int, i: int) -> str:
     return _anim(kind, cx, cy, i)
 
 
-ANIMS = ("fade", "pop", "rise", "blur", "spread", "drop", "glitch")
+ANIMS = ("fade", "pop", "rise", "blur", "spread", "drop", "glitch", "slide", "type")
 
 
 def _anim(kind: str, cx: int, cy: int, i: int) -> str:
     """ASS-теги появления текста. i — номер слова/строки (для «микса» выбираем по кругу, но детерминированно)."""
     if kind == "mix":
-        kind = ("pop", "rise", "blur", "spread", "drop", "glitch")[(i * 5 + 2) % 6]
+        kind = ("pop", "blur", "slide", "type", "spread", "glitch")[(i * 5 + 2) % 6]
     pos = f"\\pos({cx},{cy})"
     if kind == "pop":
         return f"{{{pos}\\fscx55\\fscy55\\fad(40,40)\\t(0,130,\\fscx114\\fscy114)\\t(130,240,\\fscx100\\fscy100)}}"
@@ -133,6 +133,34 @@ def _anim(kind: str, cx: int, cy: int, i: int) -> str:
     if kind == "glitch":
         return f"{{{pos}\\fscx122\\blur4\\fad(0,40)\\t(0,70,\\fscx92)\\t(70,140,\\fscx100\\blur0)}}"
     return f"{{{pos}\\fad(60,40)}}"
+
+
+def _typed(text: str, dur: float) -> str:
+    """Печать как на клавиатуре: буквы проявляются по одной (\\k + прозрачный SecondaryColour)."""
+    chars = list(text)
+    per = max(2, min(7, int(round(dur * 100 * 0.55 / max(1, len(chars))))))
+    return "".join(f"{{\\k{per}}}{c}" for c in chars)
+
+
+def _emit(layer: int, sty: str, s: float, e: float, text: str, kind: str, cx: int, cy: int, i: int) -> list[str]:
+    """Событие(я) для одного текста. slide: залетает слева за границей и уезжает вправо; type: печатается."""
+    if kind == "mix":
+        kind = ("pop", "blur", "slide", "type", "spread", "glitch")[(i * 5 + 2) % 6]
+    esc = _ass_escape(text)
+    st = _ass_time
+    if kind == "slide":
+        d = min(0.26, (e - s) * 0.35)
+        far = W // 2 + len(text) * 22 + 60
+        if e - s <= 2 * d + 0.05:
+            d = (e - s) / 2.2
+        out = [f"Dialogue: {layer},{st(s)},{st(s + d)},{sty},,0,0,0,,{{\\move({cx - far},{cy},{cx},{cy},0,{int(d * 1000)})\\blur2}}{esc}",
+               f"Dialogue: {layer},{st(s + d)},{st(e - d)},{sty},,0,0,0,,{{\\pos({cx},{cy})}}{esc}",
+               f"Dialogue: {layer},{st(e - d)},{st(e)},{sty},,0,0,0,,{{\\move({cx},{cy},{cx + far},{cy},0,{int(d * 1000)})\\blur2}}{esc}"]
+        return out
+    if kind == "type":
+        return [f"Dialogue: {layer},{st(s)},{st(e)},{sty},,0,0,0,,{{\\pos({cx},{cy})\\2a&HFF&\\shad0\\fad(0,120)}}{_typed(esc, e - s)}"]
+    tags = _anim_line(kind, cx, cy, i) if sty == "Main" else _anim(kind, cx, cy, i)
+    return [f"Dialogue: {layer},{st(s)},{st(e)},{sty},,0,0,0,,{tags}{esc}"]
 
 
 def build_ass(lines: list[Line], offset: float, length: float, style: Style) -> str:
@@ -180,19 +208,16 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     we = min(nxt, ws + max(0.4, wt[k][1] - wt[k][0] + 0.3), length)
                     if we <= ws or ws >= length:
                         continue
-                    ev.append(f"Dialogue: 0,{_ass_time(ws)},{_ass_time(we)},Word,,0,0,0,,"
-                              f"{_anim(style.anim, cx, cy, k + i)}{_ass_escape(w)}")
+                    ev += _emit(0, "Word", ws, we, w, style.anim, cx, cy, k + i)
             else:       # времён слов нет (строка угадана или отредактирована) — делим время строки по числу букв
                 total = sum(len(w) + 2 for w in words)
                 t = s
                 for w in words:
                     d = (e - s) * (len(w) + 2) / total
-                    ev.append(f"Dialogue: 0,{_ass_time(t)},{_ass_time(t + d)},Word,,0,0,0,,"
-                              f"{_anim(style.anim, cx, cy, len(ev))}{_ass_escape(w)}")
+                    ev += _emit(0, "Word", t, t + d, w, style.anim, cx, cy, len(ev))
                     t += d
         else:
-            ev.append(f"Dialogue: 1,{_ass_time(s)},{_ass_time(e)},Main,,0,0,0,,"
-                      f"{_anim_line(style.anim, cx, cy, i)}{_ass_escape(ln.text)}")
+            ev += _emit(1, "Main", s, e, ln.text, style.anim, cx, cy, i)
             if style.show_next and i + 1 < len(visible):
                 nxt = visible[i + 1]
                 ev.append(f"Dialogue: 0,{_ass_time(s)},{_ass_time(e)},Next,,0,0,0,,"

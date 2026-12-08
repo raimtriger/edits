@@ -407,7 +407,7 @@ nav button{height:62px}
   <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><span class="lbl">Текст</span>
     <div class="grid3"><button class="tog on" data-m="line" style="display:none">Строкой</button><button class="tog" id="bw">Ч/Б</button></div>
     <div class="mute" style="font-size:13px;margin:4px 0 -2px">Появление текста</div>
-    <div id="animSeg" style="display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px"><button class="tog on" data-a="fade" style="flex:none;padding:0 14px">Плавно</button><button class="tog" data-a="pop" style="flex:none;padding:0 14px">Поп</button><button class="tog" data-a="rise" style="flex:none;padding:0 14px">Снизу</button><button class="tog" data-a="drop" style="flex:none;padding:0 14px">Сверху</button><button class="tog" data-a="blur" style="flex:none;padding:0 14px">Размытие</button><button class="tog" data-a="spread" style="flex:none;padding:0 14px">Разъезд</button><button class="tog" data-a="glitch" style="flex:none;padding:0 14px">Глитч</button><button class="tog" data-a="mix" style="flex:none;padding:0 14px">Микс</button></div>
+    <div id="animSeg" style="display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px"><button class="tog on" data-a="blur" style="flex:none;padding:0 14px">Из размытия</button><button class="tog" data-a="pop" style="flex:none;padding:0 14px">Поп</button><button class="tog" data-a="slide" style="flex:none;padding:0 14px">Пролёт</button><button class="tog" data-a="type" style="flex:none;padding:0 14px">Печать</button><button class="tog" data-a="spread" style="flex:none;padding:0 14px">Разъезд</button><button class="tog" data-a="glitch" style="flex:none;padding:0 14px">Глитч</button><button class="tog" data-a="mix" style="flex:none;padding:0 14px">Микс</button></div>
     <div class="grid3"><button class="tog" id="inv">Инверсия</button><button class="tog" id="cyan">Циан</button><span></span></div>
     <div class="grid3" id="caseSeg"><button class="tog on" data-case="">Как в тексте</button><button class="tog" data-case="upper">ВЕРХНИЙ</button><button class="tog" data-case="lower">нижний</button></div>
     <div class="live-only" style="flex-direction:column;gap:8px;margin-top:6px"><span class="lbl">Цвет текста</span>
@@ -418,6 +418,14 @@ nav button{height:62px}
     <input type="file" id="fontFile" class="vh">
   </div>
   </details>
+    <div class="card" id="fragCard" style="display:flex;flex-direction:column;gap:10px">
+    <span class="lbl">Отрывок трека</span>
+    <div class="row" style="gap:10px"><span class="mute" style="font-size:13px;flex:none">Играть с</span>
+      <input id="stStart" inputmode="numeric" autocomplete="off" value="0:00" style="flex:1;min-width:0;height:48px;border:2px solid #111;border-radius:6px;background:var(--bg);text-align:center;font:700 20px var(--body);color:#111;box-sizing:border-box">
+      <button class="chip" id="stChorus" style="flex:none">Припев</button></div>
+    <div class="seg" id="stLen" style="grid-template-columns:repeat(4,1fr)"><button data-l="15">15 с</button><button data-l="20">20 с</button><button class="on" data-l="30">30 с</button><button data-l="45">45 с</button></div>
+    <span class="mute" id="stFragHint" style="font-size:12px"></span>
+  </div>
   <div class="card mute" id="hint"></div>
   <button class="btn acc" id="mount" style="height:56px;font-size:16px">Смонтировать · ~40 с</button>
   <div id="liveEdits" style="display:none;flex-direction:column;gap:10px"></div>
@@ -1151,7 +1159,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     if (!t) return saveAuto({ tracks: [] });
     const cur = new Set((me.auto || {}).tracks || []); cur.has(t) ? cur.delete(t) : cur.add(t); saveAuto({ tracks: [...cur] }); };
   try { await loadMe(); } catch (e) { toast(e.message); return; }
-  $('#hint').textContent = 'Отрывок — припев, его нашли сами. Монтаж занимает 2–4 минуты, готовое видео придёт в бот.';
+  $('#hint').textContent = 'Отрывок выбран выше (по умолчанию припев). Монтаж занимает 2–4 минуты, готовое видео придёт в бот.';
   $('#mount').textContent = 'Смонтировать';
   $('#pay').onclick = () => toast('Оплата появится позже — сейчас всё бесплатно');
   /* цикл на главной: маленькое беззвучное видео; нет файла или не загрузилось — блок просто не показываем */
@@ -1456,7 +1464,27 @@ $('#render').onclick = () => renderEdit().catch(err => {
       : '<span class="mute">Сначала загрузи трек во вкладке «Треки»</span>';
     const on = box.querySelector('.chip.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
     if (typeof paintCover === 'function' && selKind === 'cover') paintCover();
+    try { fragSync(); } catch (e) {}
   }
+
+  /* ---- отрывок в студии: по умолчанию припев, можно задать секунду старта ---- */
+  const FR = { custom: false, start: 0, len: 28 };
+  const mmss = x => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
+  function fragSync(reset) {
+    const t = tracks.find(x => x.id === selTrack); if (!t) return;
+    if (reset || !FR.custom) { FR.custom = false; FR.start = t.frag_start || 0; FR.len = Math.round((t.frag_end || 28) - (t.frag_start || 0)) || 28; }
+    $('#stStart').value = mmss(FR.start);
+    const near = [15, 20, 30, 45].reduce((a, b) => Math.abs(b - FR.len) < Math.abs(a - FR.len) ? b : a);
+    $$('#stLen button').forEach(b => b.classList.toggle('on', +b.dataset.l === near));
+    $('#stFragHint').textContent = FR.custom ? 'Свой отрывок: ' + mmss(FR.start) + ' – ' + mmss(FR.start + FR.len) : 'Сейчас припев: ' + mmss(FR.start) + ' – ' + mmss(FR.start + FR.len);
+    $('#stChorus').classList.toggle('on', !FR.custom);
+  }
+  const parseMs = v => { v = String(v).trim().replace(',', '.'); if (v.includes(':')) { const [m, s] = v.split(':'); return (+m || 0) * 60 + (+s || 0); } return +v || 0; };
+  $('#stStart').onchange = e => { const t = tracks.find(x => x.id === selTrack); const d = (t && t.duration) || 9999;
+    FR.start = Math.max(0, Math.min(parseMs(e.target.value), d - 5)); FR.custom = true; fragSync(); };
+  $('#stLen').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; FR.len = +b.dataset.l; FR.custom = true; fragSync(); };
+  $('#stChorus').onclick = () => fragSync(true);
+  $('#liveTracks').addEventListener('click', () => setTimeout(() => fragSync(true), 0));
   $('#liveTracks').onclick = e => { const b = e.target.closest('[data-st]'); if (!b) return; const tt = tracks.find(x => x.id === b.dataset.st); if (tt && tt.needs_tap) { toast('Сначала сыграй в тапалку: расставь строки'); return openLines(tt); } selTrack = b.dataset.st; renderStudioTracks(); };
   async function loadFoot() {
     const foot = await api('api/footage');
@@ -1495,7 +1523,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     try {
       await api('api/edits', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ track_id: selTrack, mode, bw: $('#bw').classList.contains('on'), case: curCase(), anim: curAnim(), invert: $('#inv').classList.contains('on'), grade: $('#cyan').classList.contains('on') ? 'cyan' : '', color: selColor, footage: selFoot, clips: selClips, font: selFont,
-          kind: selKind, caption: (cf.caption || 'ПРЕМЬЕРА').toUpperCase(), style: selStyle, format: selFmt, fields: cf }) });
+          ...(FR.custom ? { start: FR.start, length: FR.len } : {}), kind: selKind, caption: (cf.caption || 'ПРЕМЬЕРА').toUpperCase(), style: selStyle, format: selFmt, fields: cf }) });
       try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch (e) {}
       if (selKind !== 'cover') pushRecent();
       mountBtn.textContent = '✓ Принято';
@@ -1518,7 +1546,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     if (cov) paintCover();
     else {
       if (!mountBtn.disabled) { mountBtn.textContent = 'Смонтировать'; mountBtn.style.opacity = 1; }
-      $('#hint').textContent = 'Отрывок — припев, его нашли сами. Монтаж занимает 2–4 минуты, готовое видео придёт в бот.';
+      $('#hint').textContent = 'Отрывок выбран выше (по умолчанию припев). Монтаж занимает 2–4 минуты, готовое видео придёт в бот.';
     }
   }
 
@@ -1677,7 +1705,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
   $('#colRow').addEventListener('input', e => { if (e.target.id === 'colCustom') setColor(e.target.value); });
   paintColor();
 
-  const curAnim = () => (($('#animSeg .on') || {}).dataset || {}).a || 'fade';
+  const curAnim = () => (($('#animSeg .on') || {}).dataset || {}).a || 'blur';
   $('#animSeg').onclick = e => { const b = e.target.closest('[data-a]'); if (b) $$('#animSeg .tog').forEach(x => x.classList.toggle('on', x === b)); };
   $('#inv').onclick = () => $('#inv').classList.toggle('on');
   $('#cyan').onclick = () => $('#cyan').classList.toggle('on');
@@ -1688,17 +1716,17 @@ $('#render').onclick = () => renderEdit().catch(err => {
     if (fonts.find(f => f.key === o.font)) { selFont = o.font; try { localStorage.setItem('le_font', selFont); } catch (e) {} $$('#fontChips [data-fn]').forEach(c => c.classList.toggle('on', c.dataset.fn === selFont)); }
     setColor(o.color || 'FFFFFF');
     $$('#caseSeg .tog').forEach(x => x.classList.toggle('on', x.dataset.case === (o.case || '')));
-    $$('#animSeg .tog').forEach(x => x.classList.toggle('on', x.dataset.a === (o.anim || 'fade')));
+    $$('#animSeg .tog').forEach(x => x.classList.toggle('on', x.dataset.a === (['blur','pop','slide','type','spread','glitch','mix'].includes(o.anim) ? o.anim : 'blur')));
     $('#inv').classList.toggle('on', !!o.invert); $('#cyan').classList.toggle('on', o.grade === 'cyan');
     $$('[data-m]').forEach(x => x.classList.toggle('on', x.dataset.m === o.mode));
     if ($('#bw').classList.contains('on') !== !!o.bw) $('#bw').click();
     if (o.foot) { selFoot = o.foot; loadFoot().catch(() => {}); }
   }
   const PRESETS = {
-    classic: { anim: 'fade', invert: false, grade: '', bw: false, case: '', color: 'FFFFFF', mode: 'line' },
+    classic: { anim: 'blur', invert: false, grade: '', bw: false, case: '', color: 'FFFFFF', mode: 'line' },
     cyan: { anim: 'pop', invert: false, grade: 'cyan', bw: false, case: 'upper', color: 'FFFFFF', mode: 'line' },
     invert: { anim: 'pop', invert: true, grade: '', bw: false, case: 'upper', color: 'FFFFFF', mode: 'line' },
-    bw: { anim: 'fade', invert: false, grade: '', bw: true, case: '', color: 'FFFFFF', mode: 'line' } };
+    bw: { anim: 'blur', invert: false, grade: '', bw: true, case: '', color: 'FFFFFF', mode: 'line' } };
   $('#presetRow').onclick = e => { const b = e.target.closest('[data-pr]'); if (!b) return;
     applyStyleObj(PRESETS[b.dataset.pr]); $$('#presetRow .tog').forEach(x => x.classList.toggle('on', x === b)); };
   const styleLabel = o => ((fonts.find(f => f.key === o.font) || {}).name || 'Шрифт') + ' · ' + 'строкой' + (o.bw ? ' · ч/б' : '');
