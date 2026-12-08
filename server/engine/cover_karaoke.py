@@ -124,9 +124,20 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
     # ---------- подписи ----------
     title = (fields.get("title") or "").strip()
     artist = (fields.get("artist") or "").strip()
-    f_t, f_a = _font(font_path, 46), _font(font_path, 32, bold=False)
-    m_title = _mask(_wrap(title, f_t, 560)[:1], f_t, "right", 560) if title else None
-    m_art = _mask(_wrap(artist, f_a, 560)[:1], f_a, "right", 560) if artist else None
+    def _fit(text, size, lo, **kw):       # одна строка: уменьшаем шрифт, пока влезает; в крайнем случае многоточие
+        for sz in range(size, lo - 1, -2):
+            f = _font(font_path, sz, **kw)
+            if f.getlength(text) <= 548:
+                return f, text
+        while len(text) > 1 and f.getlength(text + "…") > 548:
+            text = text[:-1].rstrip()
+        return f, text + "…"
+    if title:
+        f_t, title = _fit(title, 46, 26)
+    if artist:
+        f_a, artist = _fit(artist, 32, 20, bold=False)
+    m_title = _mask([title], f_t, "right", 560) if title else None
+    m_art = _mask([artist], f_a, "right", 560) if artist else None
     f_s = _font(None, 20, bold=False)
     bar_x0, bar_x1, bar_y = COV_R - COV, COV_R, COV_T + COV + 190
     lbl_l = [_mask([_mmss(s)], f_s, "left", 120) for s in range(int(dur) + 2)]
