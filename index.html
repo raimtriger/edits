@@ -1663,6 +1663,8 @@ $('#render').onclick = () => renderEdit().catch(err => {
     $('#fontChips').innerHTML = fonts.map(f => `<button class="chip ${f.key === selFont ? 'on' : ''}" data-fn="${esc(f.key)}"
         style="font-family:'${ffName(f.key)}',var(--body);font-size:15px;display:flex;align-items:center;gap:8px">${esc(f.name)}${f.own ? `<span data-fdel="${esc(f.key.slice(2))}" aria-label="Удалить шрифт" style="opacity:.6;font-family:var(--body)">✕</span>` : ''}</button>`).join('')
       + `<label class="chip" for="fontFile" style="display:flex;align-items:center;border:1.5px dashed #3A3A40;background:transparent">+ Свой шрифт</label>`;
+    if (!loadFonts.done) { loadFonts.done = 1; let had = ''; try { had = localStorage.getItem('le_font') || ''; } catch (e) {}
+      if (!had) try { applyStyleObj(PRESETS.classic); } catch (e) {} }
   }
   $('#fontChips').onclick = async e => {
     const del = e.target.closest('[data-fdel]');
@@ -1737,10 +1739,10 @@ $('#render').onclick = () => renderEdit().catch(err => {
     if (o.foot) { selFoot = o.foot; loadFoot().catch(() => {}); }
   }
   const PRESETS = {
-    classic: { anim: 'blur', invert: false, grade: '', bw: false, case: '', color: 'FFFFFF', mode: 'line' },
-    cyan: { anim: 'stretch', invert: false, grade: 'cyan', bw: false, case: 'upper', color: 'FFFFFF', mode: 'line' },
-    invert: { anim: 'flash', invert: true, grade: '', bw: false, case: 'upper', color: 'FFFFFF', mode: 'line' },
-    bw: { anim: 'blur', invert: false, grade: '', bw: true, case: '', color: 'FFFFFF', mode: 'line' } };
+    classic: { font: 'inter', anim: 'blur', invert: false, grade: '', bw: false, case: 'lower', color: 'FFFFFF', mode: 'line' },
+    cyan: { font: 'bebas', anim: 'stretch', invert: true, grade: 'cyan', bw: false, case: 'upper', color: 'FFFFFF', mode: 'line' },
+    invert: { font: 'benzin', anim: 'zoomin', invert: true, grade: '', bw: true, case: 'lower', color: 'FFFFFF', mode: 'line' },
+    bw: { font: 'typewriter', anim: 'type', invert: false, grade: '', bw: true, case: 'lower', color: 'FFFFFF', mode: 'line' } };
   $('#presetRow').onclick = e => { const b = e.target.closest('[data-pr]'); if (!b) return;
     applyStyleObj(PRESETS[b.dataset.pr]); $$('#presetRow .tog').forEach(x => x.classList.toggle('on', x === b)); };
   const styleLabel = o => ((fonts.find(f => f.key === o.font) || {}).name || 'Шрифт') + ' · ' + 'строкой' + (o.bw ? ' · ч/б' : '');

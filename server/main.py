@@ -71,7 +71,9 @@ FONTS = {"inter": ("LE Inter", 1.0, "Inter Light"), "unbounded": ("LE Unbounded"
          "seymour": ("LE Seymour One", 0.69, "Seymour One"),
          "typewriter_b": ("LE Typewriter Bold", 1.14, "Typewriter Bold"),
          "typewriter": ("LE Typewriter", 1.14, "Typewriter"),
-         "victor": ("LE Victor Mono", 1.02, "Victor Mono")}
+         "victor": ("LE Victor Mono", 1.02, "Victor Mono"),
+         "bebas": ("LE Bebas Neue", 1.3, "Bebas Neue"),
+         "benzin": ("LE Benzin", 0.8, "Benzin Bold")}
 FONT_EXT = {".ttf", ".otf"}
 MAX_FONT = 8 * 1024 * 1024
 IMG_EXT = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
@@ -421,7 +423,7 @@ def user_font(u_id: int, key: str):
 
 @app.get("/api/fonts")
 def fonts(u=Depends(current_user)):
-    out = [{"key": k, "name": v[2], "url": f"fonts/{k}.ttf", "own": False} for k, v in FONTS.items()]
+    out = [{"key": k, "name": v[2], "url": f"fonts/{k}.ttf", "own": False} for k, v in FONTS.items() if (FONTS_DIR / f"{k}.ttf").exists()]
     out += [{"key": "u:" + f["id"], "name": f["family"], "url": f"api/fonts/{f['id']}/file", "own": True}
             for f in q("SELECT * FROM fonts WHERE user_id=? ORDER BY created", (u["id"],))]
     return out

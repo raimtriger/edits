@@ -144,12 +144,11 @@ def _anim(kind: str, cx: int, cy: int, i: int) -> str:
     # плавные: старт всегда уже/мельче финала, ширина не растёт, строка не перескакивает на две
     if kind == "smooth":      # плавная смена: лёгкий блюр и масштаб до нормы
         return f"{{{pos}\\fscx94\\fscy94\\blur8\\alpha&HFF&\\t(0,480,\\fscx100\\fscy100\\blur0\\alpha&H00&)\\fad(0,140)}}"
-    if kind == "pulse":       # мягкое свечение вокруг слова, два вдоха
+    if kind == "pulse":       # сигнал: один мягкий вдох свечения
         return (f"{{{pos}\\alpha&HFF&\\bord0\\3c&HFFFFFF&\\3a&HA0&\\blur2\\t(0,260,\\alpha&H00&)"
-                f"\\t(120,420,\\bord6\\blur7)\\t(420,720,\\bord0\\blur0)\\t(720,1000,\\bord4\\blur5)\\t(1000,1400,\\bord0\\blur0)\\fad(0,120)}}")
-    if kind == "alarm":       # тревожное моргание: тихие провалы по прозрачности
-        return (f"{{{pos}\\alpha&HFF&\\blur5\\t(0,260,\\alpha&H00&\\blur0)\\t(480,640,\\alpha&H70&)\\t(640,820,\\alpha&H00&)"
-                f"\\t(1100,1240,\\alpha&H50&)\\t(1240,1420,\\alpha&H00&)\\fad(0,120)}}")
+                f"\\t(160,460,\\bord6\\blur7)\\t(460,800,\\bord0\\blur0)\\fad(0,120)}}")
+    if kind == "alarm":       # моргание: одно тихое
+        return (f"{{{pos}\\alpha&HFF&\\blur5\\t(0,260,\\alpha&H00&\\blur0)\\t(480,640,\\alpha&H70&)\\t(640,820,\\alpha&H00&)\\fad(0,120)}}")
     if kind == "wobble":      # колебание внутрь: чуть качнулось и осело
         return (f"{{{pos}\\frz2.4\\blur6\\alpha&HFF&\\t(0,260,\\alpha&H00&\\blur0)\\t(0,320,\\frz-1.5)"
                 f"\\t(320,620,\\frz0.8)\\t(620,900,\\frz0)\\fad(0,120)}}")
@@ -259,11 +258,46 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 # ---------- нарезка футажа ----------
 
+_STATS = Path(os.environ.get("EDITS_DATA", Path(__file__).resolve().parents[2] / "data")) / "footage_dark.json"
+
+
+def _is_dark_card(p: Path, dur: float) -> bool:
+    """Заставки/логотипы на чёрном: почти чёрный кадр в 2 из 3 точек. Результат кэшируется (один лёгкий кадр на точку)."""
+    try:
+        st = p.stat(); key = f"{p}|{st.st_size}|{int(st.st_mtime)}"
+        cache = json.loads(_STATS.read_text()) if _STATS.exists() else {}
+    except Exception:
+        key, cache = None, {}
+    if key and key in cache:
+        return cache[key]
+    dark = 0
+    for f in (0.25, 0.5, 0.75):
+        try:
+            r = subprocess.run(["nice", "-n", "15", "ffmpeg", "-v", "error", "-ss", f"{dur * f:.2f}", "-i", str(p), "-frames:v", "1",
+                                "-vf", "scale=32:32,format=gray", "-f", "rawvideo", "-"], capture_output=True, timeout=20)
+            b = r.stdout
+            if b and sum(b) / len(b) < 30:
+                dark += 1
+        except Exception:
+            pass
+    res = dark >= 2
+    if key:
+        try:
+            cache[key] = res; _STATS.parent.mkdir(parents=True, exist_ok=True); _STATS.write_text(json.dumps(cache))
+        except Exception:
+            pass
+    return res
+
+
 def plan_cuts(footage: list[Path], length: float, cut: float, rng: random.Random, priority: list[Path] | None = None):
     """Возвращает список (файл, offset, dur). Клипы не повторяются: сначала выбранные артистом (по порядку),
     затем остальные вперемешку, каждый файл один раз. Если файлов не хватило на весь хронометраж, берём
     ещё не использованные куски тех же файлов (без пересечений), и только в крайнем случае любой кусок."""
     durs = {p: probe_duration(p) for p in footage}
+    good = [p for p in footage if durs[p] <= 0.3 or not _is_dark_card(p, durs[p])]
+    if len(good) >= max(3, len(footage) // 3):      # если всё тёмное (ночной футаж) — не режем выбор
+        footage = good
+        priority = [p for p in (priority or []) if p in good] or None
     prio = [p for p in (priority or []) if p in durs and durs[p] > 0.3]
     rest = [p for p in footage if p not in prio and durs[p] > 0.3]
     rng.shuffle(rest)
@@ -275,8 +309,9 @@ def plan_cuts(footage: list[Path], length: float, cut: float, rng: random.Random
             d = length - t
         if qi < len(pool):            # первый проход: каждый файл ровно один раз
             p = pool[qi]; qi += 1
-            max_off = max(0.0, durs[p] - d - 0.05)
-            off = rng.uniform(0, max_off) if max_off > 0 else 0.0
+            lo = 1.2 if durs[p] > d + 3.0 else 0.0
+            max_off = max(lo, durs[p] - d - 0.05 - (1.0 if lo else 0.0))
+            off = rng.uniform(lo, max_off) if max_off > lo else lo
         else:                         # файлов не хватило: свободные куски тех же файлов, без пересечений
             best = None
             for p in rng.sample(pool, len(pool)):
