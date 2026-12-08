@@ -113,13 +113,14 @@ def _anim_line(kind: str, cx: int, cy: int, i: int) -> str:
     return _anim(kind, cx, cy, i)
 
 
-ANIMS = ("fade", "pop", "rise", "blur", "spread", "drop", "glitch", "slide", "type")
+ANIMS = ("fade", "pop", "rise", "blur", "spread", "drop", "glitch", "slide", "type", "letters", "stretch", "wipe", "flash")
+MIX = ("blur", "type", "letters", "stretch", "wipe", "flash", "glitch")
 
 
 def _anim(kind: str, cx: int, cy: int, i: int) -> str:
     """ASS-теги появления текста. i — номер слова/строки (для «микса» выбираем по кругу, но детерминированно)."""
     if kind == "mix":
-        kind = ("pop", "blur", "slide", "type", "spread", "glitch")[(i * 5 + 2) % 6]
+        kind = MIX[(i * 5 + 2) % len(MIX)]
     pos = f"\\pos({cx},{cy})"
     if kind == "pop":
         return f"{{{pos}\\fscx55\\fscy55\\fad(40,40)\\t(0,130,\\fscx114\\fscy114)\\t(130,240,\\fscx100\\fscy100)}}"
@@ -131,8 +132,15 @@ def _anim(kind: str, cx: int, cy: int, i: int) -> str:
         return f"{{{pos}\\fsp46\\alpha&HFF&\\t(0,300,\\fsp0\\alpha&H00&)\\fad(0,40)}}"
     if kind == "drop":
         return f"{{\\move({cx},{cy - 80},{cx},{cy},0,200)\\frz-7\\t(0,200,\\frz0)\\fad(60,40)}}"
-    if kind == "glitch":
-        return f"{{{pos}\\fscx122\\blur4\\fad(0,40)\\t(0,70,\\fscx92)\\t(70,140,\\fscx100\\blur0)}}"
+    if kind == "glitch":      # без fscx: ширина не меняется, строка не перескакивает на две
+        return f"{{{pos}\\fax0.28\\blur5\\fad(0,40)\\t(0,70,\\fax-0.12\\blur2)\\t(70,150,\\fax0\\blur0)}}"
+    if kind == "stretch":     # растяжка по вертикали из размытия (ширина не меняется)
+        return f"{{{pos}\\fscy175\\blur14\\alpha&HFF&\\t(0,360,\\fscy100\\blur0\\alpha&H00&)\\fad(0,50)}}"
+    if kind == "wipe":        # раскрытие шторкой слева направо
+        y1, y2 = cy - 260, cy + 260
+        return f"{{{pos}\\clip(0,{y1},0,{y2})\\t(0,380,\\clip(0,{y1},{W},{y2}))\\fad(0,60)}}"
+    if kind == "flash":       # вспышка: белое свечение схлопывается в текст
+        return f"{{{pos}\\bord9\\3c&HFFFFFF&\\3a&H60&\\blur10\\frz-2\\t(0,210,\\bord0\\blur0\\frz0)\\fad(0,50)}}"
     return f"{{{pos}\\fad(60,40)}}"
 
 
@@ -146,7 +154,7 @@ def _typed(text: str, dur: float) -> str:
 def _emit(layer: int, sty: str, s: float, e: float, text: str, kind: str, cx: int, cy: int, i: int) -> list[str]:
     """Событие(я) для одного текста. slide: залетает слева за границей и уезжает вправо; type: печатается."""
     if kind == "mix":
-        kind = ("pop", "blur", "slide", "type", "spread", "glitch")[(i * 5 + 2) % 6]
+        kind = MIX[(i * 5 + 2) % len(MIX)]
     esc = _ass_escape(text)
     st = _ass_time
     if kind == "slide":
@@ -160,6 +168,11 @@ def _emit(layer: int, sty: str, s: float, e: float, text: str, kind: str, cx: in
         return out
     if kind == "type":
         return [f"Dialogue: {layer},{st(s)},{st(e)},{sty},,0,0,0,,{{\\pos({cx},{cy})\\2a&HFF&\\shad0\\fad(0,120)}}{_typed(esc, e - s)}"]
+    if kind == "letters":     # буквы проявляются по очереди из размытия
+        chars = list(esc)
+        step = max(12, min(55, int(700 / max(1, len(chars)))))
+        body = "".join(c if c == " " else f"{{\\alpha&HFF&\\blur9\\t({k * step},{k * step + 170},\\alpha&H00&\\blur0)}}{c}" for k, c in enumerate(chars))
+        return [f"Dialogue: {layer},{st(s)},{st(e)},{sty},,0,0,0,,{{\\pos({cx},{cy})\\fad(0,90)}}{body}"]
     tags = _anim_line(kind, cx, cy, i) if sty == "Main" else _anim(kind, cx, cy, i)
     return [f"Dialogue: {layer},{st(s)},{st(e)},{sty},,0,0,0,,{tags}{esc}"]
 
