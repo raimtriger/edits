@@ -113,7 +113,7 @@ def _anim_line(kind: str, cx: int, cy: int, i: int) -> str:
     return _anim(kind, cx, cy, i)
 
 
-ANIMS = ("fade", "pop", "rise", "blur", "spread", "drop", "glitch", "slide", "type", "letters", "stretch", "wipe", "flash")
+ANIMS = ("fade", "pop", "rise", "blur", "spread", "drop", "glitch", "slide", "type", "letters", "stretch", "wipe", "flash", "smooth", "pulse", "alarm", "zoomin", "wobble")
 MIX = ("blur", "type", "letters", "stretch", "wipe", "flash", "glitch")
 
 
@@ -141,6 +141,18 @@ def _anim(kind: str, cx: int, cy: int, i: int) -> str:
         return f"{{{pos}\\clip(0,{y1},0,{y2})\\t(0,380,\\clip(0,{y1},{W},{y2}))\\fad(0,60)}}"
     if kind == "flash":       # вспышка: белое свечение схлопывается в текст
         return f"{{{pos}\\bord9\\3c&HFFFFFF&\\3a&H60&\\blur10\\frz-2\\t(0,210,\\bord0\\blur0\\frz0)\\fad(0,50)}}"
+    # плавные: старт всегда уже/мельче финала, ширина не растёт, строка не перескакивает на две
+    if kind == "smooth":      # плавная смена: лёгкий блюр и масштаб до нормы
+        return f"{{{pos}\\fscx94\\fscy94\\blur8\\alpha&HFF&\\t(0,480,\\fscx100\\fscy100\\blur0\\alpha&H00&)\\fad(0,140)}}"
+    if kind == "pulse":       # мягкое свечение вокруг слова, два вдоха
+        return (f"{{{pos}\\alpha&HFF&\\bord0\\3c&HFFFFFF&\\3a&HA0&\\blur2\\t(0,260,\\alpha&H00&)"
+                f"\\t(120,420,\\bord6\\blur7)\\t(420,720,\\bord0\\blur0)\\t(720,1000,\\bord4\\blur5)\\t(1000,1400,\\bord0\\blur0)\\fad(0,120)}}")
+    if kind == "alarm":       # тревожное моргание: тихие провалы по прозрачности
+        return (f"{{{pos}\\alpha&HFF&\\blur5\\t(0,260,\\alpha&H00&\\blur0)\\t(480,640,\\alpha&H70&)\\t(640,820,\\alpha&H00&)"
+                f"\\t(1100,1240,\\alpha&H50&)\\t(1240,1420,\\alpha&H00&)\\fad(0,120)}}")
+    if kind == "wobble":      # колебание внутрь: чуть качнулось и осело
+        return (f"{{{pos}\\frz2.4\\blur6\\alpha&HFF&\\t(0,260,\\alpha&H00&\\blur0)\\t(0,320,\\frz-1.5)"
+                f"\\t(320,620,\\frz0.8)\\t(620,900,\\frz0)\\fad(0,120)}}")
     return f"{{{pos}\\fad(60,40)}}"
 
 
@@ -173,6 +185,9 @@ def _emit(layer: int, sty: str, s: float, e: float, text: str, kind: str, cx: in
         step = max(12, min(55, int(700 / max(1, len(chars)))))
         body = "".join(c if c == " " else f"{{\\alpha&HFF&\\blur9\\t({k * step},{k * step + 170},\\alpha&H00&\\blur0)}}{c}" for k, c in enumerate(chars))
         return [f"Dialogue: {layer},{st(s)},{st(e)},{sty},,0,0,0,,{{\\pos({cx},{cy})\\fad(0,90)}}{body}"]
+    if kind == "zoomin":      # приближение фразы: медленный наезд на всю длину строки
+        ms = max(600, int((e - s) * 1000))
+        return [f"Dialogue: {layer},{st(s)},{st(e)},{sty},,0,0,0,,{{\\pos({cx},{cy})\\fscx92\\fscy92\\alpha&HFF&\\t(0,320,\\alpha&H00&)\\t(0,{ms},\\fscx100\\fscy100)\\fad(0,120)}}{esc}"]
     tags = _anim_line(kind, cx, cy, i) if sty == "Main" else _anim(kind, cx, cy, i)
     return [f"Dialogue: {layer},{st(s)},{st(e)},{sty},,0,0,0,,{tags}{esc}"]
 
