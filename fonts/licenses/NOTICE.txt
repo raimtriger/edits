@@ -3,3 +3,7 @@
 - Px IBM VGA (Px IBM VGA9): VileR, CC BY-SA 4.0, https://int10h.org/oldschool-pc-fonts/
 - Avante Extra Bold, Days, DS Narrow, DS Poster, Rubica Bold: источник 7fonts.ru, файла лицензии в архивах нет. Права на коммерческое использование не подтверждены.
 Семейство в файлах переименовано в "LE <имя>" для libass; начертания не менялись.
+- Kreadon Bold: SIL OFL (по метаданным шрифта, https://github.com/ — Kreadon Project Authors).
+- UKIJ Tor: LGPL (Uyghur Computer Science Association), по метаданным шрифта.
+- Bebas Neue Cyrillic (Ryoichi Tsunekawa, кириллическая версия с ofont.ru), Benzin ExtraBold, Soyuz Grotesk Bold, Beware: файлов лицензий нет, права на распространение не подтверждены.
+- Consolas (Microsoft) и Neutro Extra Bold (нет кириллицы) в репозиторий не добавлены.

@@ -72,8 +72,12 @@ FONTS = {"inter": ("LE Inter", 1.0, "Inter Light"), "unbounded": ("LE Unbounded"
          "typewriter_b": ("LE Typewriter Bold", 1.14, "Typewriter Bold"),
          "typewriter": ("LE Typewriter", 1.14, "Typewriter"),
          "victor": ("LE Victor Mono", 1.02, "Victor Mono"),
-         "bebas": ("LE Bebas Neue", 1.3, "Bebas Neue"),
-         "benzin": ("LE Benzin", 0.8, "Benzin Bold")}
+         "bebas": ("LE Bebas Neue", 1.35, "Bebas Neue"),
+         "benzin": ("LE Benzin ExtraBold", 0.68, "Benzin ExtraBold"),
+         "soyuz": ("LE Soyuz Grotesk", 1.05, "Soyuz Grotesk"),
+         "beware": ("LE Beware", 0.9, "Beware"),
+         "ukij": ("LE UKIJ Tor", 0.98, "UKIJ Tor"),
+         "kreadon": ("LE Kreadon Bold", 1.0, "Kreadon Bold")}
 FONT_EXT = {".ttf", ".otf"}
 MAX_FONT = 8 * 1024 * 1024
 IMG_EXT = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
