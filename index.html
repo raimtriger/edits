@@ -1728,7 +1728,8 @@ $('#render').onclick = () => renderEdit().catch(err => {
   $('#caseSeg').onclick = e => { const b = e.target.closest('[data-case]'); if (b) $$('#caseSeg .tog').forEach(x => x.classList.toggle('on', x === b)); };
   const curStyleObj = () => ({ case: curCase(), anim: curAnim(), invert: $('#inv').classList.contains('on'), grade: $('#cyan').classList.contains('on') ? 'cyan' : '', font: selFont, color: selColor, foot: selFoot, bw: $('#bw').classList.contains('on'), mode: ($('[data-m].on') || {}).dataset?.m || 'line' });
   function applyStyleObj(o) {
-    if (fonts.find(f => f.key === o.font)) { selFont = o.font; try { localStorage.setItem('le_font', selFont); } catch (e) {} $$('#fontChips [data-fn]').forEach(c => c.classList.toggle('on', c.dataset.fn === selFont)); }
+    const fnt = fonts.find(f => f.key === o.font) || (o.fontRx && fonts.find(f => o.fontRx.test(f.name)));   // свои шрифты артиста находим по названию
+    if (fnt) { o = Object.assign({}, o, { font: fnt.key }); selFont = o.font; try { localStorage.setItem('le_font', selFont); } catch (e) {} $$('#fontChips [data-fn]').forEach(c => c.classList.toggle('on', c.dataset.fn === selFont)); }
     setColor(o.color || 'FFFFFF');
     $$('#caseSeg .tog').forEach(x => x.classList.toggle('on', x.dataset.case === (o.case || '')));
     $$('#animSeg .tog').forEach(x => x.classList.toggle('on', x.dataset.a === (['blur','type','letters','stretch','wipe','flash','glitch','smooth','zoomin','wobble','pulse','alarm'].includes(o.anim) ? o.anim : 'blur')));
@@ -1740,8 +1741,8 @@ $('#render').onclick = () => renderEdit().catch(err => {
   }
   const PRESETS = {
     classic: { font: 'inter', anim: 'blur', invert: false, grade: '', bw: false, case: 'lower', color: 'FFFFFF', mode: 'line' },
-    cyan: { font: 'bebas', anim: 'stretch', invert: true, grade: 'cyan', bw: false, case: 'upper', color: 'FFFFFF', mode: 'line' },
-    invert: { font: 'benzin', anim: 'zoomin', invert: true, grade: '', bw: true, case: 'lower', color: 'FFFFFF', mode: 'line' },
+    cyan: { font: 'bebas', fontRx: /bebas/i, anim: 'stretch', invert: true, grade: 'cyan', bw: false, case: 'upper', color: 'FFFFFF', mode: 'line' },
+    invert: { font: 'benzin', fontRx: /benzin/i, anim: 'zoomin', invert: true, grade: '', bw: true, case: 'lower', color: 'FFFFFF', mode: 'line' },
     bw: { font: 'typewriter', anim: 'type', invert: false, grade: '', bw: true, case: 'lower', color: 'FFFFFF', mode: 'line' } };
   $('#presetRow').onclick = e => { const b = e.target.closest('[data-pr]'); if (!b) return;
     applyStyleObj(PRESETS[b.dataset.pr]); $$('#presetRow .tog').forEach(x => x.classList.toggle('on', x === b)); };
