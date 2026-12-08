@@ -57,7 +57,21 @@ FONTS_DIR = ROOT / "fonts"
 # ключ: (семейство в файле, множитель размера, подпись)
 FONTS = {"inter": ("LE Inter", 1.0, "Inter Light"), "unbounded": ("LE Unbounded", 0.78, "Unbounded"),
          "cormorant": ("LE Cormorant", 1.22, "Cormorant"), "oswald": ("LE Oswald", 1.08, "Oswald"),
-         "caveat": ("LE Caveat", 1.3, "Caveat"), "tenor": ("LE Tenor", 0.95, "Tenor Sans")}
+         "tenor": ("LE Tenor", 0.95, "Tenor Sans"),
+         "amatic": ("LE Amatic SC", 1.5, "Amatic SC"),
+         "avante": ("LE Avante", 1.0, "Avante"),
+         "days": ("LE Days", 0.91, "Days"),
+         "dsnarrow": ("LE DS Narrow", 1.5, "DS Narrow"),
+         "dsposter": ("LE DS Poster", 0.72, "DS Poster"),
+         "verbundene": ("LE Verbundene", 1.0, "Verbundene"),
+         "neucha": ("LE Neucha", 1.27, "Neucha"),
+         "vga": ("LE Px VGA", 1.08, "Px VGA"),
+         "rubica": ("LE Rubica", 1.13, "Rubica"),
+         "rubikmono": ("LE Rubik Mono", 0.76, "Rubik Mono"),
+         "seymour": ("LE Seymour One", 0.69, "Seymour One"),
+         "typewriter_b": ("LE Typewriter Bold", 1.14, "Typewriter Bold"),
+         "typewriter": ("LE Typewriter", 1.14, "Typewriter"),
+         "victor": ("LE Victor Mono", 1.02, "Victor Mono")}
 FONT_EXT = {".ttf", ".otf"}
 MAX_FONT = 8 * 1024 * 1024
 IMG_EXT = {".jpg", ".jpeg", ".png", ".webp", ".heic"}

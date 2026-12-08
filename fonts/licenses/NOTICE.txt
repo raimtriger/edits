@@ -1,0 +1,5 @@
+Шрифты в папке fonts/ (кроме Inter, Unbounded, Cormorant, Oswald, Tenor Sans, см. OFL.txt рядом):
+- Amatic SC, Rubik Mono One, Victor Mono (инстанс wght 600), UM Typewriter, Neucha, Seymour One, Helvetia Verbundene: SIL OFL, тексты лицензий в этой папке.
+- Px IBM VGA (Px IBM VGA9): VileR, CC BY-SA 4.0, https://int10h.org/oldschool-pc-fonts/
+- Avante Extra Bold, Days, DS Narrow, DS Poster, Rubica Bold: источник 7fonts.ru, файла лицензии в архивах нет. Права на коммерческое использование не подтверждены.
+Семейство в файлах переименовано в "LE <имя>" для libass; начертания не менялись.
