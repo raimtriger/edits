@@ -728,6 +728,7 @@ const A = p => /^(https?:|blob:|data:)/.test(p) ? p : API_BASE + p;
 /* ---------- навигация ---------- */
 const navMap = { home: 'start', lip: 'studio', lines: 'tracks', process: 'tracks', make: 'studio', pack: 'tracks', plans: 'profile', fan: 'profile' };
 function go(s) {
+  if (s === 'make' && window.LIVE) s = 'upload';       // демо-сборка на телефоне в боевом режиме не нужна
   $$('.screen').forEach(el => el.classList.toggle('on', el.dataset.s === s));
   const n = navMap[s] || s;
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === n));
@@ -1144,10 +1145,11 @@ $('#render').onclick = () => renderEdit().catch(err => {
   };
   const ev = (name, meta) => { try { api('api/ev', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, meta: meta || '' }) }).catch(() => {}); } catch (e) {} };
   const startUi = () => { const n = tracks.length;
+    try { const full = !!(me && (me.owner || me.pro_until)); $$('#presetRow [data-pr="cyan"], #presetRow [data-pr="invert"]').forEach(b => { b.style.display = full ? '' : 'none'; }); } catch (e) {}
     if (me && me.queue) { const w = me.queue.now + me.queue.waiting; $('#startQueue').textContent = w ? 'Сервер сейчас монтирует: ' + me.queue.now + ', в очереди: ' + me.queue.waiting + '. Ты не один, кто хочет эдит 🙂' : 'Сервер свободен, монтаж начнётся сразу'; }
     if (me && me.ref && me.ref.link) { $('#startRef').style.display = 'flex'; $('#startRefSub').textContent = 'Друг делает ' + me.ref.need + ' эдита, и тебе +1 бесплатный. Засчитано друзей: ' + me.ref.counted + (me.ref.invited > me.ref.counted ? ' (ещё ' + (me.ref.invited - me.ref.counted) + ' в пути)' : '') + (me.month_cap ? ' · роликов в этом месяце: ' + me.month_used + ' из ' + me.month_cap : ''); }
      $('#startSub').textContent = n ? 'Треков загружено: ' + n + '. Выберешь свой или добавишь новый.' : ''; $('#startPill').textContent = $('#homePill').textContent; };
-  $('#startGo').onclick = () => { ev('start_go'); go(tracks.length ? 'tracks' : 'make'); };
+  $('#startGo').onclick = () => { ev('start_go'); go(tracks.length ? 'tracks' : 'upload'); };
   $('#startRefGo').onclick = () => { if (!me || !me.ref) return; ev('invite_copy'); const txt = 'Делаю эдиты на свои треки в LUDUS EDITS. Заходи, дам бесплатный эдит:'; const u = 'https://t.me/share/url?url=' + encodeURIComponent(me.ref.link) + '&text=' + encodeURIComponent(txt);
     try { if (TG && TG.openTelegramLink) return TG.openTelegramLink(u); } catch (e) {} try { navigator.clipboard.writeText(me.ref.link); toast('Ссылка скопирована'); } catch (e) { toast(me.ref.link); } };
   window.LE = { ev, wm: (c, W, H, t) => { try { if (!me || me.owner || me.pro_until) return; const s = Math.round(W * .034), x0 = W - s * 6.5, y0 = H - s * 3, x1 = s * 6.5, y1 = s * 4, leg = 6, k = (t % (2 * leg)) / leg, u = k < 1 ? k : 2 - k, e = u * u * (3 - 2 * u);
