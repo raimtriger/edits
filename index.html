@@ -677,16 +677,20 @@ nav button{height:62px}
 const TG = window.Telegram && Telegram.WebApp;
 try { if (TG && TG.initData) { TG.ready(); TG.expand(); TG.setHeaderColor(localStorage.getItem('le_acc') || '#FFC60A'); TG.setBackgroundColor('#FAFAF7'); } } catch (e) {}
 document.addEventListener('focusout', () => setTimeout(() => window.scrollTo(0, 0), 80));
-/* клавиатура: прячем меню и поднимаем поле под шапку */
+/* клавиатура: прячем меню и поднимаем карточку с полем наверх */
 (function kbFix() {
-  let cur = null, t;
+  let cur = null; const T = [];
   const isF = el => el && /^(TEXTAREA|INPUT)$/.test(el.tagName) && !['checkbox', 'radio', 'range', 'file', 'color', 'button'].includes(el.type);
+  const nav = () => document.getElementById('nav');
   const lift = () => { if (!cur || !document.contains(cur)) return; const m = document.querySelector('main'); if (!m || !m.contains(cur)) return;
-    const box = cur.tagName === 'TEXTAREA' ? cur : cur; const lbl = box.previousElementSibling; const top = (lbl && lbl.classList && lbl.classList.contains('lbl') ? lbl : box);
-    m.scrollTo({ top: Math.max(0, top.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 10), behavior: 'smooth' }); };
-  document.addEventListener('focusin', e => { if (!isF(e.target)) return; cur = e.target; document.documentElement.classList.add('kb'); clearTimeout(t); t = setTimeout(lift, 120); setTimeout(lift, 450); });
-  document.addEventListener('focusout', () => { setTimeout(() => { if (!isF(document.activeElement)) { cur = null; document.documentElement.classList.remove('kb'); } }, 120); });
-  if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (cur) { clearTimeout(t); t = setTimeout(lift, 80); } });
+    let el = cur.closest('.card') || cur; const mh = m.clientHeight; if (el.offsetHeight > mh - 20) el = cur;
+    m.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 12), behavior: 'smooth' }); };
+  const kbOn = () => { document.documentElement.classList.add('kb'); const n = nav(); if (n) n.style.display = 'none'; };
+  const kbOff = () => { document.documentElement.classList.remove('kb'); const n = nav(); if (n) n.style.display = ''; };
+  document.addEventListener('focusin', e => { if (!isF(e.target)) return; cur = e.target; kbOn(); T.forEach(clearTimeout); T.length = 0; [60, 300, 700, 1200].forEach(d => T.push(setTimeout(lift, d))); });
+  document.addEventListener('focusout', () => { setTimeout(() => { if (!isF(document.activeElement)) { cur = null; kbOff(); } }, 150); });
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (cur) setTimeout(lift, 60); });
+  window.addEventListener('resize', () => { if (cur) setTimeout(lift, 60); });
 })();
 const toMain = el => { try { const m = document.querySelector('main'); if (el && m) m.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 12), behavior: 'smooth' }); } catch (e) {} };
 const fixPage = () => { try { [document.scrollingElement, document.body, document.getElementById('app')].forEach(n => { if (n && n.scrollTop) n.scrollTop = 0; }); } catch (e) {} };
