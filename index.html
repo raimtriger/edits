@@ -1281,6 +1281,12 @@ $('#render').onclick = () => renderEdit().catch(err => {
   /* проверка строк */
   /* ---- плеер экрана трека: состояние берём из самого <audio>, а не из своих флагов ---- */
   const player = new Audio(); player.preload = 'auto'; player.setAttribute('playsinline', '');
+  let volOk = true; try { player.volume = .5; volOk = Math.abs(player.volume - .5) < .01; player.volume = 1; } catch (e) { volOk = false; }
+  if (!volOk) player.crossOrigin = 'anonymous';   // iPhone игнорирует volume: затухание через Web Audio, ему нужен CORS
+  player.addEventListener('error', () => { if (player.crossOrigin) { player.removeAttribute('crossorigin'); player.crossOrigin = null; gainNode = null; noGain = true; const s0 = player.src; player.src = s0; player.load(); } });
+  let gainNode = null, noGain = false, actx = null;
+  function ensureGain() { if (volOk || gainNode || noGain) return; try { actx = new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); const src = actx.createMediaElementSource(player); gainNode = actx.createGain(); src.connect(gainNode); gainNode.connect(actx.destination); } catch (e) { gainNode = null; noGain = true; } }
+  const setVol = v => { try { if (gainNode) gainNode.gain.value = v; else if (volOk) player.volume = v; } catch (e) {} };
   let stopAt = 0, raf = 0;
   const isPlaying = () => !player.paused && !player.ended;
   function setPlayUI() {
@@ -1358,6 +1364,15 @@ $('#render').onclick = () => renderEdit().catch(err => {
   /* ---- расстановка строк тапами: надёжно на любых треках, ничего не считается на сервере ---- */
   const TAP = { i: 0, taps: [], combo: 0 };
   const tapKey = t => t.toLowerCase().replace(/ё/g, 'е').replace(/[^\wа-я ]/g, '').trim();
+  let fadeT = 0;
+  function fadeOut(ms, cb) { cancelAnimationFrame(fadeT); const t0 = performance.now(); if (!gainNode && !volOk) { stopPlayback(); cb && cb(); return; }
+    const k = now => { const u = Math.min(1, (now - t0) / ms); setVol((1 - u) * (1 - u)); if (u < 1) fadeT = requestAnimationFrame(k); else { stopPlayback(); setVol(1); cb && cb(); } };
+    fadeT = requestAnimationFrame(k); }
+  function tapEnd() {
+    TAP.ended = true; $('#tapHit').disabled = true; $('#tapSkip').disabled = true; $('#tapDone').classList.add('acc'); $('#tapDone').classList.remove('dark');
+    $('#tapCur').textContent = 'Строки закончились'; $('#tapNxt').textContent = 'Музыка стихает. Жми «Готово»'; $('#tapCnt').textContent = 'Отмечено ' + TAP.taps.length + ' из ' + cur.lines.length; $('#tapBarIn').style.width = '100%';
+    fadeOut(5000);
+  }
   function tapShow() {
     const L = cur.lines;
     $('#tapCnt').textContent = 'Строка ' + (TAP.i + 1) + ' из ' + L.length + ' · отмечено ' + TAP.taps.length;
@@ -1402,7 +1417,8 @@ $('#render').onclick = () => renderEdit().catch(err => {
   $('#tapClose').onclick = () => { stopPlayback(); $('#tapOv').style.display = 'none'; };
   $('#tapGo').onclick = () => {
     const from = parseTime($('#tapFrom').value); if (isNaN(from)) return toast('Формат: 0:30 или 30');
-    TAP.i = +$('#tapLine').value; TAP.taps = [];
+    TAP.i = +$('#tapLine').value; TAP.taps = []; TAP.ended = false; cancelAnimationFrame(fadeT); ensureGain(); setVol(1);
+    $('#tapHit').disabled = false; $('#tapSkip').disabled = false; $('#tapDone').disabled = false; $('#tapDone').classList.remove('acc'); $('#tapDone').classList.add('dark');
     $('#tapSetup').style.display = 'none'; $('#tapRun').style.display = 'flex'; tapShow();
     startPlayback(from, DUR() + 5);
   };
@@ -1410,10 +1426,10 @@ $('#render').onclick = () => renderEdit().catch(err => {
     if (!isPlaying()) return toast('Трек остановился — закрой и начни заново');
     TAP.taps.push([TAP.i, Math.max(0, player.currentTime - 0.15)]); haptic();   // поправка на реакцию пальца
     const hb = $('#tapHit'); hb.classList.remove('pop'); void hb.offsetWidth; hb.classList.add('pop');
-    TAP.i++; if (TAP.i >= cur.lines.length) return tapFinish(); tapShow();
+    TAP.i++; if (TAP.i >= cur.lines.length) return tapEnd(); tapShow();
   };
-  $('#tapSkip').onclick = () => { TAP.i++; if (TAP.i >= cur.lines.length) return tapFinish(); tapShow(); };
-  $('#tapDone').onclick = tapFinish;
+  $('#tapSkip').onclick = () => { TAP.i++; if (TAP.i >= cur.lines.length) return tapEnd(); tapShow(); };
+  $('#tapDone').onclick = () => { if (TAP.ended || !isPlaying()) return tapFinish(); $('#tapDone').disabled = true; fadeOut(500, tapFinish); };
   $('#fragAuto').onclick = () => {
     stopPlayback(); [cur.frag_start, cur.frag_end] = cur.autoFrag; drawFrag(); renderLiveLines();
     toast(cur.instrumental ? 'Вернули самый яркий кусок' : 'Вернули припев');
