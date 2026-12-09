@@ -684,14 +684,14 @@ document.addEventListener('focusout', () => setTimeout(() => window.scrollTo(0, 
   const nav = () => document.getElementById('nav');
   const lift = () => { if (!cur || !document.contains(cur)) return; const m = document.querySelector('main'); if (!m || !m.contains(cur)) return;
     let el = cur.closest('.card') || cur; const mh = m.clientHeight; if (el.offsetHeight > mh - 20) el = cur;
-    const want = Math.max(0, el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 12); if (Math.abs(want - m.scrollTop) > 3) m.scrollTo({ top: want, behavior: 'smooth' }); };
+    const want = Math.max(0, el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 12); if (Math.abs(want - m.scrollTop) > (lift.first ? 3 : 36)) m.scrollTo({ top: want, behavior: 'smooth' }); };
   const kbOn = () => { document.documentElement.classList.add('kb'); const n = nav(); if (n) n.style.display = 'none'; };
   const kbOff = () => { document.documentElement.classList.remove('kb'); const n = nav(); if (n) n.style.display = ''; };
   /* один плавный подъём после того, как клавиатура доехала и размеры перестали меняться */
   let tm = 0; const later = d => { clearTimeout(tm); tm = setTimeout(lift, d); };
-  document.addEventListener('focusin', e => { if (!isF(e.target)) return; cur = e.target; kbOn(); later(700); });
+  document.addEventListener('focusin', e => { if (!isF(e.target)) return; cur = e.target; kbOn(); lift.first = true; requestAnimationFrame(() => { lift(); lift.first = false; }); later(650); });
   document.addEventListener('focusout', () => { clearTimeout(tm); setTimeout(() => { if (!isF(document.activeElement)) { cur = null; kbOff(); } }, 150); });
-  if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (cur) later(260); });
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (cur) later(300); });
 })();
 const toMain = el => { try { const m = document.querySelector('main'); if (el && m) m.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 12), behavior: 'smooth' }); } catch (e) {} };
 const fixPage = () => { try { [document.scrollingElement, document.body, document.getElementById('app')].forEach(n => { if (n && n.scrollTop) n.scrollTop = 0; }); } catch (e) {} };
