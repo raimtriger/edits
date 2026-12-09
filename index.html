@@ -619,6 +619,8 @@ nav button{height:62px}
 <!-- ЛИПСИНГ -->
 <section class="screen" data-s="lip">
   <div class="h1">Липсинг</div>
+  <div class="seg" id="lipMode" style="grid-template-columns:1fr 1fr"><button class="on" data-lm="lip">Субтитры</button><button data-lm="join">Склейка</button></div>
+  <div id="lipMain" style="display:flex;flex-direction:column;gap:14px">
   <span class="mute">Выбери трек и загрузи видео, где ты открываешь рот под него. Запиши голос поверх, и слова появятся в такт речи.</span>
   <span class="lbl">Трек</span>
   <select id="lipTrack" class="lsel"><option value="">Свой текст (впишу ниже)</option></select>
@@ -635,6 +637,15 @@ nav button{height:62px}
     <div class="seg" id="lipStyle" style="display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px"></div>
     <button class="btn acc" id="lipSave" style="height:52px" disabled>Сохранить ролик в бот</button>
     <span class="mute" id="lipMsg" style="font-size:12px">Сначала запиши голос.</span>
+  </div>
+  </div>
+  <div id="joinMain" style="display:none;flex-direction:column;gap:14px">
+    <span class="mute">Склей до трёх роликов в один: «До», основной и «После». Сверху на каждом можно вывести фразу, она подбирается сама, её можно поменять. Пока тест.</span>
+    <div id="joinSlots" style="display:flex;flex-direction:column;gap:12px"></div>
+    <span class="lbl">Формат</span>
+    <div class="seg" id="joinAr" style="grid-template-columns:1fr 1fr"><button class="on" data-ar="9x16">9:16</button><button data-ar="16x9">16:9</button></div>
+    <button class="btn acc" id="joinGo" style="height:52px" disabled>Собрать и отправить в бот</button>
+    <span class="mute" id="joinMsg" style="font-size:12px">Добавь хотя бы один ролик.</span>
   </div>
 </section>
 
@@ -2188,6 +2199,73 @@ $('#render').onclick = () => renderEdit().catch(err => {
   };
   window.__lipTest = (txt, st, t) => { style = st; const L = txt.split('\n'); words = []; let tt = 0; L.forEach((ln, li) => ln.split(' ').forEach(w => { words.push({ w, s: tt, e: tt + .5, li }); tt += .5; })); regroup(); ar = 9 / 16; stage.style.display = 'block'; fit2(); paint(t); };
   const g0 = go; go = function (s) { if (s !== 'lip') { stopPlay(); stage.classList.remove('full'); } else fillTracks(); g0(s); };
+})();
+
+/* ---------- склейка роликов до / после ---------- */
+(function join() {
+  const box = $('#joinSlots'); if (!box) return;
+  const PHR = { before: ['что осталось за кадром:', 'как это снималось:', 'за кадром:', 'до того, как всё началось:'], main: ['', 'так это выглядело:', 'момент:'], after: ['что вошло в клип:', 'а это уже финал:', 'что получилось:', 'результат:'] };
+  const SL = [{ k: 'before', t: 'До' }, { k: 'main', t: 'Основной' }, { k: 'after', t: 'После' }];
+  const st = {}; let ar = '9x16', busy = false;
+  const pick = k => { const a = PHR[k]; return a[Math.floor(Math.random() * a.length)]; };
+  SL.forEach(x => { st[x.k] = { file: null, url: '', cap: x.k === 'main' ? '' : PHR[x.k][0] }; });
+  const fam = k => { const L = window.LE; return (L && L.ff ? "'" + L.ff(k) + "'," : '') + 'sans-serif'; };
+  function draw() {
+    box.innerHTML = SL.map(x => `<div class="card" style="display:flex;flex-direction:column;gap:10px;padding:14px" data-k="${x.k}">
+      <b style="font-size:15px">${x.t}</b>
+      <label class="btn dark" style="height:46px;cursor:pointer;position:relative;overflow:hidden">${st[x.k].file ? 'Заменить ролик' : '+ Выбрать ролик'}<input type="file" accept="video/*" data-f style="position:absolute;inset:0;opacity:0;width:100%;height:100%"></label>
+      ${st[x.k].url ? `<video src="${st[x.k].url}" muted playsinline preload="metadata" controls style="width:100%;max-height:220px;background:#000;border:2px solid #111"></video>` : ''}
+      <span class="mute" style="font-size:12px">Фраза сверху</span>
+      <div class="row" style="gap:8px"><input data-c value="${(st[x.k].cap || '').replace(/"/g, '&quot;')}" placeholder="Без фразы" style="flex:1;min-width:0;height:44px;padding:0 12px;border:2px solid #111;background:var(--card);color:var(--fg);font:inherit;border-radius:6px"><button class="btn dark" data-d aria-label="Другая фраза" style="width:48px;height:44px">🎲</button>${x.k !== 'main' ? '<button class="btn dark" data-x aria-label="Убрать" style="width:48px;height:44px">✕</button>' : ''}</div></div>`).join('');
+    const any = SL.some(x => st[x.k].file); $('#joinGo').disabled = !any || busy; if (!busy) $('#joinMsg').textContent = any ? 'Готово к сборке.' : 'Добавь хотя бы один ролик.';
+  }
+  box.addEventListener('change', e => { const c = e.target.closest('[data-f]'); if (!c) return; const k = c.closest('[data-k]').dataset.k, f = c.files[0]; if (!f) return;
+    if (st[k].url) URL.revokeObjectURL(st[k].url); st[k].file = f; st[k].url = URL.createObjectURL(f); draw(); });
+  box.addEventListener('input', e => { const c = e.target.closest('[data-c]'); if (c) st[c.closest('[data-k]').dataset.k].cap = c.value; });
+  box.addEventListener('click', e => { const k = e.target.closest('[data-k]'); if (!k) return; const key = k.dataset.k;
+    if (e.target.closest('[data-d]')) { st[key].cap = pick(key); draw(); }
+    if (e.target.closest('[data-x]')) { if (st[key].url) URL.revokeObjectURL(st[key].url); st[key] = { file: null, url: '', cap: PHR[key][0] }; draw(); } });
+  $('#joinAr').onclick = e => { const b = e.target.closest('[data-ar]'); if (!b) return; ar = b.dataset.ar; $$('#joinAr button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('#lipMode').onclick = e => { const b = e.target.closest('[data-lm]'); if (!b) return; $$('#lipMode button').forEach(x => x.classList.toggle('on', x === b));
+    const j = b.dataset.lm === 'join'; $('#lipMain').style.display = j ? 'none' : 'flex'; $('#joinMain').style.display = j ? 'flex' : 'none'; if (j) { try { window.lipStop && window.lipStop(); } catch (er) {} draw(); } };
+
+  function wrap(c, text, maxW) { const ws = text.split(/\s+/).filter(Boolean), rows = []; let r = ''; ws.forEach(w => { const t = r ? r + ' ' + w : w; if (r && c.measureText(t).width > maxW) { rows.push(r); r = w; } else r = t; }); if (r) rows.push(r); return rows; }
+  function caption(c, W, H, text, age) {
+    if (!text) return; const sz = Math.round(W * .072), f = fam('kreadon'); c.save(); c.font = sz + 'px ' + f; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const rows = wrap(c, text.toLowerCase(), W * .8), k = Math.min(1, age / .35), y0 = H * .12; c.globalAlpha = k; c.fillStyle = '#fff'; c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = sz * .3;
+    rows.forEach((r, i) => c.fillText(r, W / 2, y0 + (i - (rows.length - 1) / 2) * sz * 1.02 - (1 - k) * 12)); c.restore();
+  }
+  $('#joinGo').onclick = async () => {
+    if (busy) return; const L = window.LE; if (!L) return toast('Открой приложение из Telegram');
+    const parts = SL.map(x => st[x.k]).filter(p => p.file); if (!parts.length) return;
+    const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'], mt = types.find(x => window.MediaRecorder && MediaRecorder.isTypeSupported(x));
+    if (!mt) return toast('Этот телефон не умеет записывать ролик. Обнови iOS');
+    busy = true; $('#joinGo').disabled = true; if (window.lipStop) try { window.lipStop(); } catch (e) {}
+    const W = ar === '9x16' ? 1080 : 1920, H = ar === '9x16' ? 1920 : 1080, oc = document.createElement('canvas'); oc.width = W; oc.height = H; const c = oc.getContext('2d');
+    const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+    const AC = new (window.AudioContext || window.webkitAudioContext)(); try { await AC.resume(); } catch (e) {}
+    const dest = AC.createMediaStreamDestination(); AC.createMediaElementSource(v).connect(dest);
+    const stream = oc.captureStream(30); dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+    const out = []; const r = new MediaRecorder(stream, { mimeType: mt, videoBitsPerSecond: 12e6 }); r.ondataavailable = e => e.data.size && out.push(e.data);
+    const done = new Promise(res => { r.onstop = res; }); r.start(500);
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i]; $('#joinMsg').textContent = 'Собираю ролик ' + (i + 1) + ' из ' + parts.length + '. Не сворачивай приложение…';
+      v.src = p.url; await new Promise(res => { v.onloadedmetadata = res; v.onerror = res; v.load(); });
+      try { v.currentTime = 0; await v.play(); } catch (e) { toast('Не удалось запустить ролик ' + (i + 1)); continue; }
+      await new Promise(res => { const tick = () => {
+        const vw = v.videoWidth || W, vh = v.videoHeight || H, s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s;
+        c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh); caption(c, W, H, p.cap, v.currentTime);
+        if (v.ended) return res(); requestAnimationFrame(tick); }; tick(); });
+    }
+    r.stop(); v.pause(); await done; try { AC.close(); } catch (e) {}
+    const file = new Blob(out, { type: mt.split(';')[0] }); const fd = new FormData(); fd.append('video', file, 'join.' + (mt.includes('mp4') ? 'mp4' : 'webm'));
+    $('#joinMsg').textContent = 'Отправляю в бот…';
+    try { const rs = await fetch(L.A('api/lip/save'), { method: 'POST', headers: L.H, body: fd }); const j = await rs.json().catch(() => ({})); if (!rs.ok) throw new Error(j.detail || 'Ошибка ' + rs.status);
+      $('#joinMsg').textContent = 'Готово ✓ Ролик пришёл в бот.'; toast('Ролик в боте ✓'); }
+    catch (e) { $('#joinMsg').textContent = 'Не отправилось: ' + e.message; }
+    busy = false; $('#joinGo').disabled = false;
+  };
+  draw();
 })();
 </script>
 </body>
