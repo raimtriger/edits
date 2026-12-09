@@ -29,6 +29,7 @@ from pydantic import BaseModel
 
 from .engine import align, render
 from .engine import cover_styles
+from . import ranks
 from .tg import Bot
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -145,6 +146,11 @@ with lock:
         db.execute("ALTER TABLE users ADD COLUMN username TEXT")                 # @ник без собаки, нижний регистр
     if "plan_until" not in ucols:
         db.execute("ALTER TABLE users ADD COLUMN plan_until REAL")               # безлимит до этой даты (не более PRO_DAILY роликов в сутки)
+    if "rank_earned" not in ucols:
+        db.execute("ALTER TABLE users ADD COLUMN rank_earned TEXT")             # заработанный ранг (не падает)
+    if "rank_paid" not in ucols:
+        db.execute("ALTER TABLE users ADD COLUMN rank_paid TEXT")               # купленный или выданный вручную
+    db.execute("CREATE TABLE IF NOT EXISTS rank_log(id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, user_id INTEGER, old TEXT, new TEXT, why TEXT)")
     if "ref_code" not in ucols:
         db.execute("ALTER TABLE users ADD COLUMN ref_code TEXT")                # личный код приглашения
     if "ref_by" not in ucols:
@@ -196,6 +202,32 @@ def ref_stats(u) -> dict:
     inv = q("SELECT COUNT(*) c FROM users WHERE ref_by=?", (u["id"],), one=True)["c"]
     ok = q("SELECT COUNT(*) c FROM users WHERE ref_by=? AND ref_done=1", (u["id"],), one=True)["c"]
     return {"invited": inv, "counted": ok}
+
+
+def user_rank(u) -> tuple[str, dict]:
+    """текущий ранг и статистика; повышение заработанного ранга сохраняем и сообщаем человеку"""
+    st = ranks.stats(q, u["id"])
+    key = ranks.effective(u, st, is_pro(u))
+    earned = ranks.earned_key(st)
+    if ranks.idx(earned) > ranks.idx(u["rank_earned"] or "newbie"):
+        q("UPDATE users SET rank_earned=? WHERE id=?", (earned, u["id"]))
+        q("INSERT INTO rank_log(ts,user_id,old,new,why) VALUES(?,?,?,?,?)", (time.time(), u["id"], u["rank_earned"] or "newbie", earned, "рост"))
+        if bot and not u["is_owner"]:
+            try:
+                bot.send_message(u["tg_id"], f"Новый ранг: {ranks.NAMES[earned]} 🎉 Открой профиль, там видно, что он даёт.")
+            except Exception:
+                pass
+    return key, st
+
+
+def month_count(u, cat: str) -> int:
+    """роликов за месяц по категории: edit / anim / karaoke"""
+    like = {"edit": '%"kind": "edit"%', "anim": '%"kind": "cover"%', "karaoke": '%"style": "premiere_karaoke"%'}[cat]
+    sql = "SELECT COUNT(*) c FROM edits WHERE user_id=? AND created>=? AND status!='error' AND params LIKE ?"
+    n = q(sql, (u["id"], month_start(), like), one=True)["c"]
+    if cat == "anim":      # анимации без караоке
+        n -= month_count(u, "karaoke")
+    return n
 
 
 def check_referral(user_id: int):
@@ -350,6 +382,24 @@ def _on_command(tg_user: dict, text: str):
             bot.send_message(me_id, f"{label} ещё не заходил. Безлимит на {days} дн. включится сам, когда он откроет бота или аппку с этим ником.")
         else:
             bot.send_message(me_id, f"Не нашёл {label}. Укажи @ник")
+    elif cmd == "/rank" and arg:        # /rank @ник ключ  — выдать ранг (artist, author, star, producer) или newbie, чтобы снять
+        parts = arg.split()
+        who = parts[0]; key = parts[1].lower() if len(parts) > 1 else ""
+        if key not in ranks.KEYS or key == "founder":
+            bot.send_message(me_id, "Ранги: newbie, artist, author, star, producer. Пример: /rank @ник star")
+        else:
+            if who.lstrip("-").isdigit():
+                row = q("SELECT * FROM users WHERE tg_id=?", (int(who),), one=True)
+            else:
+                row = q("SELECT * FROM users WHERE username=?", (who.lstrip("@").lower(),), one=True)
+            if not row:
+                bot.send_message(me_id, f"Не нашёл {who}")
+            else:
+                q("UPDATE users SET rank_paid=? WHERE id=?", (None if key == "newbie" else key, row["id"]))
+                q("INSERT INTO rank_log(ts,user_id,old,new,why) VALUES(?,?,?,?,?)", (time.time(), row["id"], row["rank_paid"] or "", key, "вручную"))
+                bot.send_message(me_id, f"{row['name']}: выдан ранг {ranks.NAMES[key]}")
+                if key != "newbie":
+                    bot.send_message(row["tg_id"], f"Тебе выдан ранг {ranks.NAMES[key]}. Открой профиль.")
     elif cmd == "/stats":        # метрика: воронка за 7 дней
         since = time.time() - 7 * 86400
         rows = q("SELECT name, COUNT(*) n, COUNT(DISTINCT user_id) u FROM events WHERE ts>=? GROUP BY name ORDER BY n DESC", (since,))
@@ -421,9 +471,18 @@ def edit_json(e: sqlite3.Row) -> dict:
 @app.get("/api/me")
 def me(u=Depends(current_user)):
     return {"name": u["name"], "owner": bool(u["is_owner"]), "free_left": u["free_left"], "pro_until": u["plan_until"] if is_pro(u) else None, "pro_daily": PRO_DAILY, "daily": bool(u["daily"]), "auto": auto_cfg(u),
+            "rank": rank_json(u),
             "month_used": month_used(u), "month_cap": None if u["is_owner"] else MONTH_CAP,
             "ref": {"link": (f"https://t.me/{bot.username()}?start=ref_{ref_code_of(u)}" if bot else ""), **ref_stats(u), "need": REF_NEED},
             "queue": {"now": q("SELECT COUNT(*) c FROM edits WHERE status='rendering'", one=True)["c"], "waiting": q("SELECT COUNT(*) c FROM edits WHERE status='queued'", one=True)["c"]}}
+
+
+def rank_json(u) -> dict:
+    key, st = user_rank(u)
+    cp = ranks.CAPS[key]
+    return {"key": key, "name": ranks.NAMES[key], "caps": {k: cp[k] for k in ("edits", "anim", "karaoke", "fonts", "presets", "no_wm")},
+            "used": {"edit": month_count(u, "edit"), "anim": month_count(u, "anim"), "karaoke": month_count(u, "karaoke")},
+            "tracks": ranks.TRACKS.get(key), "progress": ranks.progress(key, st), "month_total": ranks.MONTH_CAP.get(key, MONTH_CAP)}
 
 
 def month_used(u) -> int:
@@ -602,6 +661,8 @@ async def lip_save(video: UploadFile = File(...), u=Depends(current_user)):
 
 @app.post("/api/fonts")
 async def upload_font(font: UploadFile = File(...), u=Depends(current_user)):
+    if not u["is_owner"] and not is_pro(u) and not ranks.CAPS[user_rank(u)[0]]["fonts"]:
+        raise HTTPException(403, "свои шрифты открываются с ранга Автор")
     ext = (Path(font.filename or "f.ttf").suffix or "").lower()
     if ext not in FONT_EXT:
         raise HTTPException(400, "нужен файл .ttf или .otf")
@@ -755,8 +816,9 @@ async def upload_track(audio: UploadFile | None = File(None), upload_id: str = F
         want_wav = Path(src_name).suffix.lower() in (".wav", ".wave")
         if want_wav and own.count(".wav") + own.count(".wave") >= MAX_WAV:
             raise HTTPException(409, f"Можно держать до {MAX_WAV} wav. Удали старый wav или загрузи mp3.")
-        if not want_wav and len([x for x in own if x not in (".wav", ".wave")]) >= MAX_MP3:
-            raise HTTPException(409, f"Можно держать до {MAX_MP3} треков mp3. Удали ненужный и загрузи новый.")
+        cap_mp3 = min(MAX_MP3, ranks.TRACKS.get(user_rank(u)[0]) or MAX_MP3)
+        if not want_wav and len([x for x in own if x not in (".wav", ".wave")]) >= cap_mp3:
+            raise HTTPException(409, f"На твоём ранге можно держать до {cap_mp3} треков. Удали ненужный или поднимись выше.")
     tid = upload_id[:12] if upload_id else uuid.uuid4().hex[:12]
     ext = (Path(src_name).suffix or ".mp3").lower()[:6]
     path = DATA / "tracks" / f"{tid}{ext}"
@@ -970,25 +1032,35 @@ def make_edit(body: EditIn, u=Depends(current_user)):
                         "fields": cover_styles.clean_fields(body.style, raw, t["title"], t["artist"] or "")}
     if q("SELECT 1 FROM edits WHERE user_id=? AND status IN ('queued','rendering')", (u["id"],), one=True):     # пока монтируется один ролик, второй не принимаем — для всех, включая владельца
         raise HTTPException(429, "один ролик уже монтируется — дождись его, видео придёт в бот")
+    rk = "founder" if u["is_owner"] else user_rank(u)[0]
+    cat = "edit" if body.kind != "cover" else ("karaoke" if body.style == "premiere_karaoke" else "anim")
     if not u["is_owner"]:
-        if month_used(u) >= MONTH_CAP:
-            raise HTTPException(429, f"в этом месяце уже {MONTH_CAP} роликов, это потолок аккаунта. С первого числа счётчик обнулится")
+        cap_total = ranks.MONTH_CAP.get(rk, MONTH_CAP)
+        if month_used(u) >= cap_total:
+            raise HTTPException(429, f"в этом месяце уже {cap_total} роликов, это потолок аккаунта. С первого числа счётчик обнулится")
         if q("SELECT COUNT(*) c FROM edits WHERE status IN ('queued','rendering')", one=True)["c"] >= QUEUE_MAX:
             raise HTTPException(503, "сейчас много заявок — попробуй через несколько минут")
         if is_pro(u):
             day0 = datetime.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
             if q("SELECT COUNT(*) c FROM edits WHERE user_id=? AND created>=? AND status!='error'", (u["id"], day0), one=True)["c"] >= PRO_DAILY:
                 raise HTTPException(429, f"на сегодня лимит {PRO_DAILY} роликов, завтра снова")
-        else:
+        elif rk == "newbie":
+            if cat != "edit":
+                raise HTTPException(403, "анимации и караоке открываются с ранга Артист")
             if u["free_left"] <= 0:
                 raise HTTPException(402, "бесплатные эдиты закончились")
             q("UPDATE users SET free_left=free_left-1 WHERE id=?", (u["id"],))
+        else:
+            lim = ranks.CAPS[rk][{"edit": "edits", "anim": "anim", "karaoke": "karaoke"}[cat]]
+            if lim is not None and month_count(u, cat) >= lim:
+                what = {"edit": "эдитов", "anim": "анимаций", "karaoke": "караоке-видео"}[cat]
+                raise HTTPException(429, f"лимит {what} на этот месяц ({lim}) выбран. Он обнулится с первого числа, а выше ранг даст больше")
     eid = uuid.uuid4().hex
     font = body.font if (body.font in FONTS or user_font(u["id"], body.font)) else "inter"
     params = {"mode": "line", "bw": body.bw, "anim": body.anim if body.anim in ("fade", "pop", "rise", "blur", "spread", "drop", "glitch", "slide", "type", "letters", "stretch", "wipe", "flash", "smooth", "pulse", "alarm", "zoomin", "wobble", "mix") else "blur",
               "invert": bool(body.invert), "grade": "cyan" if body.grade == "cyan" else "", "case": body.case if body.case in ("upper", "lower") else "",
               "color": body.color if re.fullmatch(r"[0-9A-Fa-f]{6}", body.color or "") else "FFFFFF",
-              "footage": body.footage, "clips": [c for c in body.clips if c in clip_index()][:30], "font": font, "watermark": not (u["is_owner"] or is_pro(u)),
+              "footage": body.footage, "clips": [c for c in body.clips if c in clip_index()][:30], "font": font, "watermark": not (u["is_owner"] or is_pro(u) or ranks.CAPS[rk]["no_wm"]),
               "kind": "cover" if body.kind == "cover" else "edit", "caption": body.caption.strip().upper()[:24],
               **({"frag": frag} if frag else {}), **cover_params}
     q("INSERT INTO edits(id,user_id,track_id,params,status,created) VALUES(?,?,?,?,?,?)",
@@ -1215,6 +1287,9 @@ def process_cover(e: sqlite3.Row, t: sqlite3.Row, p: dict):
     ev(e["user_id"], "edit_done", f"{time.time() - t0:.0f}s")
     try:
         check_referral(e["user_id"])
+        ru = q("SELECT * FROM users WHERE id=?", (e["user_id"],), one=True)
+        if ru:
+            user_rank(ru)
     except Exception:
         log.exception("referral")
     chat = tg_of(e["user_id"])
@@ -1302,8 +1377,8 @@ def daily_tick():
             continue                                                    # не тот день или ещё рано
         if q("SELECT 1 FROM edits WHERE user_id=? AND status IN ('queued','rendering')", (u["id"],), one=True):
             continue                                                    # дождёмся, пока закончится текущий
-        if not u["is_owner"] and not is_pro(u) and u["free_left"] <= 0:
-            q("UPDATE users SET daily_last=? WHERE id=?", (today, u["id"]))
+        if not u["is_owner"] and not is_pro(u) and ranks.idx(user_rank(u)[0]) < ranks.idx("star"):
+            q("UPDATE users SET daily_last=? WHERE id=?", (today, u["id"]))      # ежедневный эдит с ранга Звезда
             continue
         # трек, на который эдитов меньше всего (чтобы по кругу шли разные), среди готовых
         sel = cfg["tracks"]
@@ -1316,12 +1391,10 @@ def daily_tick():
         lp = json.loads(last["params"]) if last else {}
         if cfg["style"] == "last" and lp:      # стиль берём из последнего эдита артиста, чтобы лента выглядела цельно
             params = {"mode": "line", **{k: lp[k] for k in ("bw", "footage", "font", "color", "case", "pos") if k in lp}}
-            params.update({"watermark": not (u["is_owner"] or is_pro(u)), "kind": "edit", "caption": "", "daily": True})
+            params.update({"watermark": False, "kind": "edit", "caption": "", "daily": True})
         else:
             params = {"mode": "line", "bw": random.random() < 0.2, "footage": "mix",
-                      "font": lp.get("font") or "inter", "watermark": not (u["is_owner"] or is_pro(u)), "kind": "edit", "caption": "", "daily": True}
-        if not u["is_owner"] and not is_pro(u):
-            q("UPDATE users SET free_left=free_left-1 WHERE id=?", (u["id"],))
+                      "font": lp.get("font") or "inter", "watermark": False, "kind": "edit", "caption": "", "daily": True}
         q("INSERT INTO edits(id,user_id,track_id,params,status,created) VALUES(?,?,?,?,?,?)",
           (uuid.uuid4().hex, u["id"], t["id"], json.dumps(params), "queued", time.time()))
         q("UPDATE users SET daily_last=? WHERE id=?", (today, u["id"]))

@@ -562,6 +562,15 @@ nav button{height:62px}
 <section class="screen" data-s="profile">
   <div class="row" style="gap:14px"><span style="width:58px;height:58px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:18px;color:#111;flex-shrink:0;overflow:hidden;border:2px solid #111" id="pAva">RT</span>
     <div><div style="font-size:18px;font-weight:700" id="pName">RAIM TRIGER</div><div class="mute" id="pSub">3 трека · 86 эдитов</div></div></div>
+  <div class="card" id="rankCard" style="display:none;flex-direction:column;gap:10px">
+    <div class="row" style="justify-content:space-between;align-items:baseline"><span class="lbl" style="margin:0">Твой ранг</span><span class="mute" id="rankStep" style="font-size:12px"></span></div>
+    <div id="rankName" style="font-family:var(--display);font-weight:800;font-size:26px;letter-spacing:-.02em"></div>
+    <div id="rankBarW" style="display:none;flex-direction:column;gap:8px">
+      <div style="height:12px;border:2px solid var(--fg);background:var(--bg)"><div id="rankBar" style="height:100%;width:0;background:var(--acc)"></div></div>
+      <div class="mute" id="rankNext" style="font-size:13px"></div>
+    </div>
+    <div class="mute" id="rankCaps" style="font-size:13px"></div>
+  </div>
   <button class="card row" data-go="plans" style="justify-content:space-between;text-align:left;width:100%">
     <span style="display:flex;flex-direction:column;gap:4px"><span class="lbl" style="color:var(--acc)" id="pPlan">Доступ «Основатель»</span><span class="mute" style="font-size:14px" id="pPlanSub">Всё открыто · бесплатно</span></span>
     <span style="font-weight:600;font-size:13px">Сменить</span></button>
@@ -1145,7 +1154,6 @@ $('#render').onclick = () => renderEdit().catch(err => {
   };
   const ev = (name, meta) => { try { api('api/ev', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, meta: meta || '' }) }).catch(() => {}); } catch (e) {} };
   const startUi = () => { const n = tracks.length;
-    try { const full = !!(me && (me.owner || me.pro_until)); $$('#presetRow [data-pr="cyan"], #presetRow [data-pr="invert"]').forEach(b => { b.style.display = full ? '' : 'none'; }); } catch (e) {}
     if (me && me.queue) { const w = me.queue.now + me.queue.waiting; $('#startQueue').textContent = w ? 'Сервер сейчас монтирует: ' + me.queue.now + ', в очереди: ' + me.queue.waiting + '. Ты не один, кто хочет эдит 🙂' : 'Сервер свободен, монтаж начнётся сразу'; }
     if (me && me.ref && me.ref.link) { $('#startRef').style.display = 'flex'; $('#startRefSub').textContent = 'Друг делает ' + me.ref.need + ' эдита, и тебе +1 бесплатный. Засчитано друзей: ' + me.ref.counted + (me.ref.invited > me.ref.counted ? ' (ещё ' + (me.ref.invited - me.ref.counted) + ' в пути)' : '') + (me.month_cap ? ' · роликов в этом месяце: ' + me.month_used + ' из ' + me.month_cap : ''); }
      $('#startSub').textContent = n ? 'Треков загружено: ' + n + '. Выберешь свой или добавишь новый.' : ''; $('#startPill').textContent = $('#homePill').textContent; };
@@ -1172,8 +1180,24 @@ $('#render').onclick = () => renderEdit().catch(err => {
     $('#pPlan').textContent = me.owner ? 'Доступ «Основатель»' : proTo ? 'Безлимит' : 'Бесплатный доступ';
     $('#pPlanSub').textContent = me.owner ? 'Безлимит · бесплатно' : proTo ? 'До ' + proTo + ' · до ' + me.pro_daily + ' роликов в день' : 'Осталось эдитов: ' + me.free_left;
     $('#homePill').textContent = me.owner ? 'Основатель · безлимит' : proTo ? 'Безлимит до ' + proTo : 'Бесплатно · осталось ' + me.free_left;
+    try { paintRank(); } catch (e) {}
     $('#homeHello').textContent = 'Привет, ' + first + '!';
     paintDaily();
+  }
+  const RK = ['Начинающий', 'Артист', 'Автор', 'Звезда', 'Продюсер', 'Основатель'], RKEY = ['newbie', 'artist', 'author', 'star', 'producer', 'founder'];
+  function paintRank() {
+    const r = me && me.rank; if (!r) return;
+    const i = RKEY.indexOf(r.key); $('#rankCard').style.display = 'flex'; $('#rankName').textContent = r.name; $('#rankStep').textContent = 'ступень ' + (i + 1) + ' из 6';
+    const p = r.progress; $('#rankBarW').style.display = p ? 'flex' : 'none';
+    if (p) { $('#rankBar').style.width = p.pct + '%'; $('#rankNext').textContent = 'До ранга «' + p.next_name + '»: ' + p.pct + '%. Роликов ' + p.videos[0] + ' из ' + p.videos[1] + ', друзей ' + p.invited[0] + ' из ' + p.invited[1] + '.'; }
+    const c = r.caps, u = r.used, lim = v => v === null ? '∞' : v, ln = [];
+    if (r.key === 'newbie') ln.push('Эдитов осталось: ' + me.free_left + '. Анимации и караоке с ранга Артист.');
+    else { ln.push('В этом месяце: эдиты ' + u.edit + '/' + lim(c.edits) + ', анимации ' + u.anim + '/' + lim(c.anim) + ', караоке ' + u.karaoke + '/' + lim(c.karaoke)); }
+    ln.push('Треков: до ' + (r.tracks === null ? '∞' : r.tracks));
+    $('#rankCaps').innerHTML = ln.map(esc).join('<br>');
+    const ok = new Set(c.presets); $$('#presetRow [data-pr]').forEach(b => { b.style.display = ok.has(b.dataset.pr) ? '' : 'none'; });
+    $('#homePill').textContent = r.name + (r.key === 'newbie' ? ' · осталось ' + me.free_left : '');
+    if (!me.owner && !me.pro_until && r.key !== 'newbie') { $('#pPlan').textContent = 'Ранг «' + r.name + '»'; $('#pPlanSub').textContent = 'Лимиты считаются на месяц'; }
   }
   function paintDaily() {
     const sw = $('#dailySw'); if (!sw || !me) return;
