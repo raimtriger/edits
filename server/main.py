@@ -57,7 +57,16 @@ CORS_ORIGINS = [o.strip().rstrip("/") for o in os.environ.get("CORS_ORIGINS", "h
 DEV =os.environ.get("EDITS_DEV") == "1"            # локальные тесты без Telegram
 AUTO_ASR = os.environ.get("EDITS_AUTO_ASR") == "1"  # авто-распознавание текста при загрузке; по умолчанию выключено: строки берём из текста, время ставит артист тапами
 FAKE_ASR = os.environ.get("EDITS_FAKE_ASR") == "1"  # тесты без модели распознавания
-MAX_TRACKS = 3          # треков на пользователя (кроме основателя): сервер маленький
+MAX_MP3 = 20            # треков mp3 (и прочих сжатых) на пользователя, кроме основателя: сервер маленький
+MAX_WAV = 5             # wav тяжёлые, их меньше
+MONTH_CAP = 100         # роликов в месяц на аккаунт (кроме основателя): эдиты, анимации, караоке
+REF_NEED = 3            # приглашённый засчитывается после стольких готовых эдитов
+REF_MONTH_BONUS = 5     # не больше стольких бонусных эдитов за друзей в месяц
+
+
+def month_start() -> float:
+    n = datetime.datetime.now()
+    return n.replace(day=1, hour=0, minute=0, second=0, microsecond=0).timestamp()
 MAX_UPLOAD = 80 * 1024 * 1024
 MAX_TRACK_SEC = 8 * 60
 
@@ -136,6 +145,14 @@ with lock:
         db.execute("ALTER TABLE users ADD COLUMN username TEXT")                 # @ник без собаки, нижний регистр
     if "plan_until" not in ucols:
         db.execute("ALTER TABLE users ADD COLUMN plan_until REAL")               # безлимит до этой даты (не более PRO_DAILY роликов в сутки)
+    if "ref_code" not in ucols:
+        db.execute("ALTER TABLE users ADD COLUMN ref_code TEXT")                # личный код приглашения
+    if "ref_by" not in ucols:
+        db.execute("ALTER TABLE users ADD COLUMN ref_by INTEGER")               # кто пригласил (users.id)
+    if "ref_done" not in ucols:
+        db.execute("ALTER TABLE users ADD COLUMN ref_done INTEGER DEFAULT 0")   # 1 = приглашённый уже засчитан
+    db.execute("CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, user_id INTEGER, name TEXT, meta TEXT)")
+    db.execute("CREATE INDEX IF NOT EXISTS ev_name ON events(name, ts)")
     db.execute("CREATE TABLE IF NOT EXISTS pending(username TEXT PRIMARY KEY, created REAL)")
     if "plan_days" not in [r[1] for r in db.execute("PRAGMA table_info(pending)")]:
         db.execute("ALTER TABLE pending ADD COLUMN plan_days INTEGER")   # выдано по @нику, человек ещё не заходил
@@ -157,6 +174,54 @@ def q(sql: str, args=(), one=False):
         db.commit()
         rows = cur.fetchall()
     return (rows[0] if rows else None) if one else rows
+
+
+def ev(uid, name: str, meta: str = ""):
+    """метрика: событие в журнал (ошибки метрики не должны ломать работу)"""
+    try:
+        q("INSERT INTO events(ts,user_id,name,meta) VALUES(?,?,?,?)", (time.time(), uid, name[:40], meta[:200]))
+    except Exception:
+        pass
+
+
+def ref_code_of(u) -> str:
+    if u["ref_code"]:
+        return u["ref_code"]
+    code = uuid.uuid4().hex[:8]
+    q("UPDATE users SET ref_code=? WHERE id=?", (code, u["id"]))
+    return code
+
+
+def ref_stats(u) -> dict:
+    inv = q("SELECT COUNT(*) c FROM users WHERE ref_by=?", (u["id"],), one=True)["c"]
+    ok = q("SELECT COUNT(*) c FROM users WHERE ref_by=? AND ref_done=1", (u["id"],), one=True)["c"]
+    return {"invited": inv, "counted": ok}
+
+
+def check_referral(user_id: int):
+    """после готового эдита: если человек пришёл по приглашению и сделал REF_NEED эдитов, засчитываем его пригласившему"""
+    u = q("SELECT * FROM users WHERE id=?", (user_id,), one=True)
+    if not u or not u["ref_by"] or u["ref_done"]:
+        return
+    n = q("SELECT COUNT(*) c FROM edits WHERE user_id=? AND status='done'", (user_id,), one=True)["c"]
+    if n < REF_NEED:
+        return
+    inviter = q("SELECT * FROM users WHERE id=?", (u["ref_by"],), one=True)
+    q("UPDATE users SET ref_done=1 WHERE id=?", (user_id,))
+    if not inviter:
+        return
+    ev(inviter["id"], "ref_counted", str(user_id))
+    got = q("SELECT COUNT(*) c FROM events WHERE user_id=? AND name='ref_bonus' AND ts>=?", (inviter["id"], month_start()), one=True)["c"]
+    bonus = got < REF_MONTH_BONUS and not (inviter["is_owner"] or is_pro(inviter))
+    if bonus:
+        q("UPDATE users SET free_left=free_left+1 WHERE id=?", (inviter["id"],))
+        ev(inviter["id"], "ref_bonus", str(user_id))
+    st = ref_stats(inviter)
+    if bot:
+        try:
+            bot.send_message(inviter["tg_id"], f"Твой друг {u['name']} сделал {REF_NEED} эдита. Засчитано приглашение №{st['counted']}" + (" и +1 бесплатный эдит тебе 🎁" if bonus else "."))
+        except Exception:
+            pass
 
 
 def upsert_user(tg: dict) -> sqlite3.Row:
@@ -201,6 +266,13 @@ def _on_start(tg_user: dict, text: str = "/start"):
     u = upsert_user(tg_user)
     parts = text.split(maxsplit=1)
     code = parts[1].strip() if len(parts) > 1 else ""
+    if code.startswith("ref_"):                                              # ссылка-приглашение от друга: вход открыт, +1 эдит новичку
+        inviter = q("SELECT * FROM users WHERE ref_code=?", (code[4:],), one=True)
+        fresh = (time.time() - (u["created"] or 0)) < 300 and not u["ref_by"]
+        if inviter and fresh and inviter["id"] != u["id"] and (inviter["allowed"] or inviter["is_owner"]):
+            q("UPDATE users SET ref_by=?, allowed=1, free_left=free_left+1 WHERE id=?", (inviter["id"], u["id"]))
+            ev(u["id"], "ref_join", str(inviter["id"]))
+            u = q("SELECT * FROM users WHERE tg_id=?", (tg_user["id"],), one=True)
     if code.startswith("inv_") and not (u["is_owner"] or u["allowed"]):     # личная ссылка-приглашение, одноразовая
         inv = q("SELECT * FROM invites WHERE code=? AND used_by IS NULL", (code[4:],), one=True)
         if inv:
@@ -257,7 +329,7 @@ def _on_command(tg_user: dict, text: str):
             if row:
                 q("UPDATE users SET allowed=0 WHERE tg_id=? AND is_owner=0", (row["tg_id"],))
             bot.send_message(me_id, f"Доступ закрыт: {label}" if (row or un) else f"Не нашёл {label}")
-    elif cmd == "/pro" and arg:        # /pro @ник [дней] — безлимит на срок (по умолчанию 30 дней), до 20 роликов в сутки
+    elif cmd == "/pro" and arg:        # /stats — метрика, /refs — приглашения, /pro @ник [дней] — безлимит на срок (по умолчанию 30 дней), до 20 роликов в сутки
         parts = arg.split()
         who = parts[0]; days = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 30
         days = max(1, min(days, 365))
@@ -278,6 +350,17 @@ def _on_command(tg_user: dict, text: str):
             bot.send_message(me_id, f"{label} ещё не заходил. Безлимит на {days} дн. включится сам, когда он откроет бота или аппку с этим ником.")
         else:
             bot.send_message(me_id, f"Не нашёл {label}. Укажи @ник")
+    elif cmd == "/stats":        # метрика: воронка за 7 дней
+        since = time.time() - 7 * 86400
+        rows = q("SELECT name, COUNT(*) n, COUNT(DISTINCT user_id) u FROM events WHERE ts>=? GROUP BY name ORDER BY n DESC", (since,))
+        tot = q("SELECT COUNT(*) c FROM users", one=True)["c"]
+        done = q("SELECT COUNT(*) c FROM edits WHERE status='done' AND created>=?", (since,), one=True)["c"]
+        err = q("SELECT COUNT(*) c FROM edits WHERE status='error' AND created>=?", (since,), one=True)["c"]
+        txt = f"За 7 дней\nПользователей всего: {tot}\nГотовых роликов: {done}, ошибок: {err}\n\n" + "\n".join(f"{r['name']}: {r['n']} ({r['u']} чел.)" for r in rows)
+        bot.send_message(me_id, txt[:3800])
+    elif cmd == "/refs":         # кто кого пригласил
+        rows = q("SELECT a.name an, a.username au, b.name bn, b.ref_done d FROM users b JOIN users a ON a.id=b.ref_by ORDER BY b.created DESC LIMIT 40")
+        bot.send_message(me_id, "\n".join(f"{'✅' if r['d'] else '…'} {r['bn']} ← {r['an']}" + (f" (@{r['au']})" if r["au"] else "") for r in rows) or "Приглашений пока нет")
     elif cmd == "/users":
         rows = q("SELECT tg_id,name,username,is_owner,allowed,plan_until FROM users ORDER BY created")
         bot.send_message(me_id, "\n".join(f"{'👑' if r['is_owner'] else ('⭐' if is_pro(r) else ('✅' if r['allowed'] else '⛔'))} {r['name']} · " + (("@" + r["username"]) if r["username"] else str(r["tg_id"])) for r in rows) or "Пока никого")
@@ -337,7 +420,26 @@ def edit_json(e: sqlite3.Row) -> dict:
 
 @app.get("/api/me")
 def me(u=Depends(current_user)):
-    return {"name": u["name"], "owner": bool(u["is_owner"]), "free_left": u["free_left"], "pro_until": u["plan_until"] if is_pro(u) else None, "pro_daily": PRO_DAILY, "daily": bool(u["daily"]), "auto": auto_cfg(u)}
+    return {"name": u["name"], "owner": bool(u["is_owner"]), "free_left": u["free_left"], "pro_until": u["plan_until"] if is_pro(u) else None, "pro_daily": PRO_DAILY, "daily": bool(u["daily"]), "auto": auto_cfg(u),
+            "month_used": month_used(u), "month_cap": None if u["is_owner"] else MONTH_CAP,
+            "ref": {"link": (f"https://t.me/{bot.username()}?start=ref_{ref_code_of(u)}" if bot else ""), **ref_stats(u), "need": REF_NEED},
+            "queue": {"now": q("SELECT COUNT(*) c FROM edits WHERE status='rendering'", one=True)["c"], "waiting": q("SELECT COUNT(*) c FROM edits WHERE status='queued'", one=True)["c"]}}
+
+
+def month_used(u) -> int:
+    return q("SELECT COUNT(*) c FROM edits WHERE user_id=? AND created>=? AND status!='error'", (u["id"], month_start()), one=True)["c"]
+
+
+class EvIn(BaseModel):
+    name: str
+    meta: str = ""
+
+
+@app.post("/api/ev")
+def api_ev(body: EvIn, u=Depends(current_user)):
+    if body.name in ("app_open", "start_go", "upload_open", "tap_open", "tap_start", "tap_done", "studio_open", "lip_open", "profile_open", "invite_copy"):
+        ev(u["id"], body.name, body.meta)
+    return {"ok": True}
 
 
 AUTO_DEFAULT = {"on": False, "time": "10:00", "days": [0, 1, 2, 3, 4, 5, 6], "tracks": [], "style": "last"}
@@ -647,9 +749,14 @@ async def upload_track(audio: UploadFile | None = File(None), upload_id: str = F
         again = q("SELECT * FROM tracks WHERE id=? AND user_id=?", (upload_id[:12], u["id"]), one=True)
         if again:                            # повторная отправка той же загрузки (ответ потерялся) — отдаём уже созданный трек
             return track_json(again)
-    if not u["is_owner"] and len(q("SELECT id FROM tracks WHERE user_id=?", (u["id"],))) >= MAX_TRACKS:
-        raise HTTPException(409, f"Можно держать до {MAX_TRACKS} треков. Удали ненужный и загрузи новый.")
     src_name = filename or (audio.filename if audio else "") or "a.mp3"
+    if not u["is_owner"]:
+        own = [Path(r["audio"] or "").suffix.lower() for r in q("SELECT audio FROM tracks WHERE user_id=?", (u["id"],))]
+        want_wav = Path(src_name).suffix.lower() in (".wav", ".wave")
+        if want_wav and own.count(".wav") + own.count(".wave") >= MAX_WAV:
+            raise HTTPException(409, f"Можно держать до {MAX_WAV} wav. Удали старый wav или загрузи mp3.")
+        if not want_wav and len([x for x in own if x not in (".wav", ".wave")]) >= MAX_MP3:
+            raise HTTPException(409, f"Можно держать до {MAX_MP3} треков mp3. Удали ненужный и загрузи новый.")
     tid = upload_id[:12] if upload_id else uuid.uuid4().hex[:12]
     ext = (Path(src_name).suffix or ".mp3").lower()[:6]
     path = DATA / "tracks" / f"{tid}{ext}"
@@ -864,6 +971,8 @@ def make_edit(body: EditIn, u=Depends(current_user)):
     if q("SELECT 1 FROM edits WHERE user_id=? AND status IN ('queued','rendering')", (u["id"],), one=True):     # пока монтируется один ролик, второй не принимаем — для всех, включая владельца
         raise HTTPException(429, "один ролик уже монтируется — дождись его, видео придёт в бот")
     if not u["is_owner"]:
+        if month_used(u) >= MONTH_CAP:
+            raise HTTPException(429, f"в этом месяце уже {MONTH_CAP} роликов, это потолок аккаунта. С первого числа счётчик обнулится")
         if q("SELECT COUNT(*) c FROM edits WHERE status IN ('queued','rendering')", one=True)["c"] >= QUEUE_MAX:
             raise HTTPException(503, "сейчас много заявок — попробуй через несколько минут")
         if is_pro(u):
@@ -884,6 +993,7 @@ def make_edit(body: EditIn, u=Depends(current_user)):
               **({"frag": frag} if frag else {}), **cover_params}
     q("INSERT INTO edits(id,user_id,track_id,params,status,created) VALUES(?,?,?,?,?,?)",
       (eid, u["id"], t["id"], json.dumps(params), "queued", time.time()))
+    ev(u["id"], "edit_make", params.get("kind", "edit"))
     wake.set()
     return edit_json(q("SELECT * FROM edits WHERE id=?", (eid,), one=True))
 
@@ -1102,6 +1212,11 @@ def process_cover(e: sqlite3.Row, t: sqlite3.Row, p: dict):
                       "cover": t["cover"], "audio": t["audio"], "out": str(out), "start": (p.get("frag") or [t["frag_start"], t["frag_end"]])[0],
                       "dur": (p.get("frag") or [t["frag_start"], t["frag_end"]])[1] - (p.get("frag") or [t["frag_start"], t["frag_end"]])[0], "font_path": font_path}, timeout=1200)
     q("UPDATE edits SET status='done', video=? WHERE id=?", (str(out), e["id"]))
+    ev(e["user_id"], "edit_done", f"{time.time() - t0:.0f}s")
+    try:
+        check_referral(e["user_id"])
+    except Exception:
+        log.exception("referral")
     chat = tg_of(e["user_id"])
     if bot and chat:
         bot.send_video(chat, str(out), caption=f"Анимация обложки «{t['title']}» · монтаж {time.time() - t0:.0f} с")

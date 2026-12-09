@@ -268,7 +268,7 @@ nav button{height:62px}
 <!-- ГЛАВНАЯ: один путь -->
 <section class="screen on" data-s="start">
   <div class="row" style="justify-content:space-between"><div style="font-family:var(--display);font-weight:600;font-size:20px;letter-spacing:-.02em">LUDUS EDITS</div><div class="pill"><span class="dot"></span><span id="startPill">Бесплатно</span></div></div>
-  <div class="h1" style="margin-top:18px">Эдит из трека за пару минут</div>
+  <div class="h1" style="margin-top:18px">Эдит из трека за 5 минут</div>
   <div style="display:flex;flex-direction:column;gap:10px;margin:6px 0 10px">
     <div class="card row" style="gap:14px"><b style="font-family:var(--display);font-size:22px;width:24px">1</b><span>Загрузи трек и вставь текст</span></div>
     <div class="card row" style="gap:14px"><b style="font-family:var(--display);font-size:22px;width:24px">2</b><span>Тапами отметь, когда начинается строка</span></div>
@@ -276,6 +276,12 @@ nav button{height:62px}
   </div>
   <button class="btn acc" id="startGo" style="height:64px;font-size:18px">Сделать эдит</button>
   <div class="mute" id="startSub" style="text-align:center;font-size:13px"></div>
+  <div class="card" id="startRef" style="display:none;flex-direction:column;gap:8px;margin-top:6px">
+    <span style="font-size:15px;font-weight:700">Позови друга: +1 эдит тебе и ему</span>
+    <span class="mute" style="font-size:13px" id="startRefSub"></span>
+    <button class="btn dark" id="startRefGo" style="height:48px">Отправить ссылку</button>
+  </div>
+  <div class="mute" id="startQueue" style="text-align:center;font-size:12px;margin-top:2px"></div>
   <div class="lbl" style="margin-top:14px">Дополнительно</div>
   <div class="grid2">
     <button class="btn dark" data-go="studio" style="height:52px">Студия: шрифт, цвет, анимация</button>
@@ -727,6 +733,7 @@ function go(s) {
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === n));
   $('main').scrollTop = 0;
   if (s === 'process') runProcess();
+  try { const m = { make: 'upload_open', studio: 'studio_open', lip: 'lip_open', profile: 'profile_open' }[s]; if (m && window.LE) LE.ev(m); } catch (e) {}
 }
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g) { if (g.dataset.go === 'make' && typeof tracks !== 'undefined' && tracks.length >= 3 && !(typeof me !== 'undefined' && me && me.owner)) return toast('Можно держать до 3 треков. Удали ненужный и загрузи новый.'); go(g.dataset.go); }
@@ -1135,9 +1142,15 @@ $('#render').onclick = () => renderEdit().catch(err => {
     if (!r.ok) { let m = 'Ошибка ' + r.status; try { m = (await r.json()).detail || m; } catch (e) {} if (r.status === 403 && m === 'Доступ закрыт') lockApp(); throw new Error(m); }
     return r.json();
   };
-  const startUi = () => { const n = tracks.length; $('#startSub').textContent = n ? 'Треков загружено: ' + n + '. Выберешь свой или добавишь новый.' : ''; $('#startPill').textContent = $('#homePill').textContent; };
-  $('#startGo').onclick = () => go(tracks.length ? 'tracks' : 'make');
-  window.LE = { wm: (c, W, H, t) => { try { if (!me || me.owner || me.pro_until) return; const s = Math.round(W * .034), x0 = W - s * 6.5, y0 = H - s * 3, x1 = s * 6.5, y1 = s * 4, leg = 6, k = (t % (2 * leg)) / leg, u = k < 1 ? k : 2 - k, e = u * u * (3 - 2 * u);
+  const ev = (name, meta) => { try { api('api/ev', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, meta: meta || '' }) }).catch(() => {}); } catch (e) {} };
+  const startUi = () => { const n = tracks.length;
+    if (me && me.queue) { const w = me.queue.now + me.queue.waiting; $('#startQueue').textContent = w ? 'Сервер сейчас монтирует: ' + me.queue.now + ', в очереди: ' + me.queue.waiting + '. Ты не один, кто хочет эдит 🙂' : 'Сервер свободен, монтаж начнётся сразу'; }
+    if (me && me.ref && me.ref.link) { $('#startRef').style.display = 'flex'; $('#startRefSub').textContent = 'Друг делает ' + me.ref.need + ' эдита, и тебе +1 бесплатный. Засчитано друзей: ' + me.ref.counted + (me.ref.invited > me.ref.counted ? ' (ещё ' + (me.ref.invited - me.ref.counted) + ' в пути)' : '') + (me.month_cap ? ' · роликов в этом месяце: ' + me.month_used + ' из ' + me.month_cap : ''); }
+     $('#startSub').textContent = n ? 'Треков загружено: ' + n + '. Выберешь свой или добавишь новый.' : ''; $('#startPill').textContent = $('#homePill').textContent; };
+  $('#startGo').onclick = () => { ev('start_go'); go(tracks.length ? 'tracks' : 'make'); };
+  $('#startRefGo').onclick = () => { if (!me || !me.ref) return; ev('invite_copy'); const txt = 'Делаю эдиты на свои треки в LUDUS EDITS. Заходи, дам бесплатный эдит:'; const u = 'https://t.me/share/url?url=' + encodeURIComponent(me.ref.link) + '&text=' + encodeURIComponent(txt);
+    try { if (TG && TG.openTelegramLink) return TG.openTelegramLink(u); } catch (e) {} try { navigator.clipboard.writeText(me.ref.link); toast('Ссылка скопирована'); } catch (e) { toast(me.ref.link); } };
+  window.LE = { ev, wm: (c, W, H, t) => { try { if (!me || me.owner || me.pro_until) return; const s = Math.round(W * .034), x0 = W - s * 6.5, y0 = H - s * 3, x1 = s * 6.5, y1 = s * 4, leg = 6, k = (t % (2 * leg)) / leg, u = k < 1 ? k : 2 - k, e = u * u * (3 - 2 * u);
       c.save(); c.font = '700 ' + s + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.globalAlpha = .6; c.fillStyle = '#fff'; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = s * .25; c.fillText('LUDUS EDITS', x0 + (x1 - x0) * e, y0 + (y1 - y0) * e); c.restore(); } catch (e) {} }, startUi, api, H, A, tracks: () => tracks, ff: k => ffName(k), fonts: () => fonts };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   navMap.upload = 'tracks';
@@ -1147,7 +1160,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
 
   /* профиль */
   async function loadMe() {
-    me = await api('api/me');
+    me = await api('api/me'); if (!window.__opened) { window.__opened = 1; try { ev('app_open'); } catch (e) {} }
     const first = me.name.split(' ')[0];
     $('#pName').textContent = me.name;
     { const av = $('#pAva'), ph = (TG && TG.initDataUnsafe && TG.initDataUnsafe.user && TG.initDataUnsafe.user.photo_url) || '';
@@ -1382,7 +1395,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     $('#tapNxt').textContent = L[TAP.i + 1] ? 'дальше: ' + L[TAP.i + 1].text : '';
   }
   function tapFinish() {
-    stopPlayback(); $('#tapOv').style.display = 'none';
+    stopPlayback(); $('#tapOv').style.display = 'none'; ev('tap_done', String(TAP.taps.length));
     if (!TAP.taps.length) return toast('Ни одной строки не отметили');
     const src = cur.lines, cnt = {};
     src.forEach(l => { const k = tapKey(l.text); cnt[k] = (cnt[k] || 0) + 1; });
@@ -1420,7 +1433,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     TAP.i = +$('#tapLine').value; TAP.taps = []; TAP.ended = false; cancelAnimationFrame(fadeT); ensureGain(); setVol(1);
     $('#tapHit').disabled = false; $('#tapSkip').disabled = false; $('#tapDone').disabled = false; $('#tapDone').classList.remove('acc'); $('#tapDone').classList.add('dark');
     $('#tapSetup').style.display = 'none'; $('#tapRun').style.display = 'flex'; tapShow();
-    startPlayback(from, DUR() + 5);
+    startPlayback(from, DUR() + 5); ev('tap_start');
   };
   $('#tapHit').onclick = () => {
     if (!isPlaying()) return toast('Трек остановился — закрой и начни заново');
