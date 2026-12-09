@@ -29,6 +29,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 a{color:inherit;text-decoration:none}
 #app{max-width:480px;height:100vh;height:100dvh;margin:0 auto;display:flex;flex-direction:column;position:relative;overflow:hidden;overflow:clip}
+html.kb #nav{display:none}
+html.kb main{padding-bottom:70vh}
 main{flex:1;overflow-y:auto;padding:18px 18px 28px;-webkit-overflow-scrolling:touch}
 .screen{display:none;flex-direction:column;gap:14px;animation:in .35s ease}
 .screen.on{display:flex}
@@ -675,6 +677,17 @@ nav button{height:62px}
 const TG = window.Telegram && Telegram.WebApp;
 try { if (TG && TG.initData) { TG.ready(); TG.expand(); TG.setHeaderColor(localStorage.getItem('le_acc') || '#FFC60A'); TG.setBackgroundColor('#FAFAF7'); } } catch (e) {}
 document.addEventListener('focusout', () => setTimeout(() => window.scrollTo(0, 0), 80));
+/* клавиатура: прячем меню и поднимаем поле под шапку */
+(function kbFix() {
+  let cur = null, t;
+  const isF = el => el && /^(TEXTAREA|INPUT)$/.test(el.tagName) && !['checkbox', 'radio', 'range', 'file', 'color', 'button'].includes(el.type);
+  const lift = () => { if (!cur || !document.contains(cur)) return; const m = document.querySelector('main'); if (!m || !m.contains(cur)) return;
+    const box = cur.tagName === 'TEXTAREA' ? cur : cur; const lbl = box.previousElementSibling; const top = (lbl && lbl.classList && lbl.classList.contains('lbl') ? lbl : box);
+    m.scrollTo({ top: Math.max(0, top.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 10), behavior: 'smooth' }); };
+  document.addEventListener('focusin', e => { if (!isF(e.target)) return; cur = e.target; document.documentElement.classList.add('kb'); clearTimeout(t); t = setTimeout(lift, 120); setTimeout(lift, 450); });
+  document.addEventListener('focusout', () => { setTimeout(() => { if (!isF(document.activeElement)) { cur = null; document.documentElement.classList.remove('kb'); } }, 120); });
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (cur) { clearTimeout(t); t = setTimeout(lift, 80); } });
+})();
 const toMain = el => { try { const m = document.querySelector('main'); if (el && m) m.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 12), behavior: 'smooth' }); } catch (e) {} };
 const fixPage = () => { try { [document.scrollingElement, document.body, document.getElementById('app')].forEach(n => { if (n && n.scrollTop) n.scrollTop = 0; }); } catch (e) {} };
 const haptic = () => { try { TG && TG.HapticFeedback && TG.HapticFeedback.impactOccurred('light'); } catch (e) {} };
