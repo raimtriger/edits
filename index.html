@@ -1221,7 +1221,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     else { ln.push('В этом месяце: эдиты ' + u.edit + '/' + lim(c.edits) + ', анимации ' + u.anim + '/' + lim(c.anim) + ', караоке ' + u.karaoke + '/' + lim(c.karaoke)); }
     ln.push('Треков: до ' + (r.tracks === null ? '∞' : r.tracks));
     $('#rankCaps').innerHTML = ln.map(esc).join('<br>');
-    const ok = new Set(c.presets); $$('#presetRow [data-pr]').forEach(b => { b.style.display = ok.has(b.dataset.pr) ? '' : 'none'; });
+    const ok = new Set(c.presets); $$('#presetRow [data-pr]').forEach(b => { b.style.display = ok.has(b.dataset.pr) ? 'flex' : 'none'; });
     $('#homePill').textContent = r.name + (r.key === 'newbie' ? ' · осталось ' + me.free_left : '');
     if (!me.owner && !me.pro_until && r.key !== 'newbie') { $('#pPlan').textContent = 'Ранг «' + r.name + '»'; $('#pPlanSub').textContent = 'Лимиты считаются на месяц'; }
   }
