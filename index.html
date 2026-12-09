@@ -238,39 +238,11 @@ nav button{height:62px}
 .lsel{height:46px;border:2px solid #111;background:var(--card);color:var(--fg);padding:0 12px;font:inherit;width:100%;min-width:0;border-radius:6px}
 #lipRec{position:absolute;top:10px;left:10px;background:#E5322D;color:#fff;font:700 12px var(--body);padding:4px 8px;display:none}
 .lipst{flex:1;height:44px}
-/* старт */
-#splash{position:fixed;inset:0;z-index:90;background:var(--acc);color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;transition:opacity .45s,transform .45s,background .25s}
-html.acc-dark #splash{color:#FAFAF7}
-#splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
-#spTop{position:absolute;top:calc(28px + env(safe-area-inset-top));left:24px;right:24px;display:flex;justify-content:space-between;font:700 13px var(--display);letter-spacing:.06em}
-#spLogo{height:min(54vh,470px);width:auto;max-width:100%;overflow:visible;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-#spLogo .lt{cursor:pointer}
-#spHint{margin:0;font:500 15px var(--body);text-align:center;min-height:22px}
-#spSw{display:grid;grid-template-columns:repeat(6,32px);gap:8px;justify-content:center}
-#spSw .accsw{width:32px;height:32px;border-color:currentColor}
-#spGo{height:60px;padding:0 44px;background:currentColor;font:700 20px var(--display);border:2px solid currentColor;box-shadow:5px 5px 0 #FAFAF7;opacity:0;pointer-events:none;transform:translateY(8px);transition:.25s;position:relative}
-#spGo span{color:var(--acc)}
-html.acc-dark #spGo{box-shadow:5px 5px 0 #111}
-#spGo.show{opacity:1;pointer-events:auto;transform:none}
-#spSkip{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom));font:600 14px var(--body);padding:10px 18px;text-decoration:underline;text-underline-offset:4px}
 </style>
 </head>
 <body>
 
-<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-tracks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 18V5H20V16"/><rect x="3" y="14" width="6" height="6" fill="currentColor"/><rect x="14" y="13" width="6" height="6" fill="currentColor"/></symbol><symbol id="i-studio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="4" width="18" height="16"/><path d="M10 9V15L15 12Z" fill="currentColor"/></symbol><symbol id="i-profile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="8" y="3" width="8" height="8"/><path d="M4 21V16H20V21"/></symbol><symbol id="i-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 4V20M4 12H20"/></symbol><symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 16V4M6 10L12 4L18 10M4 20H20"/></symbol><symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 4V16M6 10L12 16L18 10M4 20H20"/></symbol><symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 15V3M7 8L12 3L17 8M5 12V21H19V12"/></symbol><symbol id="i-tap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><rect x="9" y="9" width="6" height="6" fill="currentColor"/></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 4V20L19 12Z" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="6" y="4" width="4" height="16" fill="currentColor"/><rect x="14" y="4" width="4" height="16" fill="currentColor"/></symbol><symbol id="i-skip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5L16 12L5 19Z" fill="currentColor"/><path d="M20 5V19"/></symbol><symbol id="i-rewind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M19 5L8 12L19 19Z" fill="currentColor"/><path d="M4 5V19"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12L10 18L20 6"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5L19 19M19 5L5 19"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M20 12H5M11 5L4 12L11 19"/></symbol><symbol id="i-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 4L17 12L9 20"/></symbol><symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 7H21M3 17H21"/><rect x="13" y="3" width="5" height="8" fill="currentColor"/><rect x="6" y="13" width="5" height="8" fill="currentColor"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="4" y="11" width="16" height="10"/><path d="M8 11V4H16V11"/></symbol><symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6H21M9 6V3H15V6M6 6V21H18V6M10 10V17M14 10V17"/></symbol><symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 20L5 15L16 4L20 8L9 19Z"/></symbol><symbol id="i-animation" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="12" height="12"/><rect x="9" y="9" width="12" height="12" fill="currentColor"/></symbol><symbol id="i-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 2L5 14H11L10 22L19 9H13Z" fill="currentColor"/></symbol><symbol id="i-lines" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6H21M3 12H14M3 18H18"/></symbol><symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><path d="M12 7V12H16"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><path d="M12 11V17M12 7V8"/></symbol><symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 11L21 3L14 21L11 13Z"/></symbol><symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 18V5H20V16"/><rect x="3" y="14" width="6" height="6" fill="currentColor"/></symbol><symbol id="i-lip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="8" y="2" width="8" height="12" fill="currentColor"/><path d="M4 11V15H20V11M12 15V22M8 22H16"/></symbol></svg><!-- СТАРТОВЫЙ ЭКРАН: закрашиваем блоки логотипа -->
-<div id="splash" role="dialog" aria-label="Старт">
-  <div id="spTop"><span>LUDUS EDITS</span><span id="spCnt">стуков: 0</span></div>
-  <svg id="spLogo" viewBox="-30 0 460 560" aria-label="Логотип LE на нитях">
-    <g id="spStr" stroke="currentColor" stroke-width="6"><line/><line/><line/><line/></g>
-    <g class="lt" id="spL" fill="currentColor"><rect width="56" height="360"/><rect y="308" width="150" height="52"/></g>
-    <g class="lt" id="spE" fill="currentColor"><rect width="56" height="360"/><rect width="150" height="52"/><rect y="154" width="124" height="52"/><rect y="308" width="150" height="52"/></g>
-  </svg>
-  <p id="spHint">Тапни по букве, раскачай</p>
-  <div id="spSw"></div>
-  <button id="spGo" type="button"><span>Поехали!</span></button>
-  <button id="spSkip" type="button">Пропустить</button>
-</div>
-
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-tracks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 18V5H20V16"/><rect x="3" y="14" width="6" height="6" fill="currentColor"/><rect x="14" y="13" width="6" height="6" fill="currentColor"/></symbol><symbol id="i-studio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="4" width="18" height="16"/><path d="M10 9V15L15 12Z" fill="currentColor"/></symbol><symbol id="i-profile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="8" y="3" width="8" height="8"/><path d="M4 21V16H20V21"/></symbol><symbol id="i-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 4V20M4 12H20"/></symbol><symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 16V4M6 10L12 4L18 10M4 20H20"/></symbol><symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 4V16M6 10L12 16L18 10M4 20H20"/></symbol><symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 15V3M7 8L12 3L17 8M5 12V21H19V12"/></symbol><symbol id="i-tap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><rect x="9" y="9" width="6" height="6" fill="currentColor"/></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 4V20L19 12Z" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="6" y="4" width="4" height="16" fill="currentColor"/><rect x="14" y="4" width="4" height="16" fill="currentColor"/></symbol><symbol id="i-skip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5L16 12L5 19Z" fill="currentColor"/><path d="M20 5V19"/></symbol><symbol id="i-rewind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M19 5L8 12L19 19Z" fill="currentColor"/><path d="M4 5V19"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12L10 18L20 6"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5L19 19M19 5L5 19"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M20 12H5M11 5L4 12L11 19"/></symbol><symbol id="i-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 4L17 12L9 20"/></symbol><symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 7H21M3 17H21"/><rect x="13" y="3" width="5" height="8" fill="currentColor"/><rect x="6" y="13" width="5" height="8" fill="currentColor"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="4" y="11" width="16" height="10"/><path d="M8 11V4H16V11"/></symbol><symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6H21M9 6V3H15V6M6 6V21H18V6M10 10V17M14 10V17"/></symbol><symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 20L5 15L16 4L20 8L9 19Z"/></symbol><symbol id="i-animation" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="12" height="12"/><rect x="9" y="9" width="12" height="12" fill="currentColor"/></symbol><symbol id="i-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 2L5 14H11L10 22L19 9H13Z" fill="currentColor"/></symbol><symbol id="i-lines" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6H21M3 12H14M3 18H18"/></symbol><symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><path d="M12 7V12H16"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><path d="M12 11V17M12 7V8"/></symbol><symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 11L21 3L14 21L11 13Z"/></symbol><symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 18V5H20V16"/><rect x="3" y="14" width="6" height="6" fill="currentColor"/></symbol><symbol id="i-lip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="8" y="2" width="8" height="12" fill="currentColor"/><path d="M4 11V15H20V11M12 15V22M8 22H16"/></symbol></svg>
 <div id="tapOv" style="display:none;position:fixed;inset:0;z-index:80;background:var(--bg);flex-direction:column;padding:18px 16px;gap:14px">
   <div class="row" style="justify-content:space-between"><b style="font-size:18px">Расставить тапами</b><button id="tapClose" class="chip" style="background:var(--card2)">Закрыть</button></div>
   <div id="tapSetup" style="display:flex;flex-direction:column;gap:12px">
@@ -291,10 +263,28 @@ html.acc-dark #spGo{box-shadow:5px 5px 0 #111}
 <div id="app">
 <main>
 
+<!-- ГЛАВНАЯ: один путь -->
+<section class="screen on" data-s="start">
+  <div class="row" style="justify-content:space-between"><div style="font-family:var(--display);font-weight:600;font-size:20px;letter-spacing:-.02em">LUDUS EDITS</div><div class="pill"><span class="dot"></span><span id="startPill">Бесплатно</span></div></div>
+  <div class="h1" style="margin-top:18px">Эдит из трека за пару минут</div>
+  <div style="display:flex;flex-direction:column;gap:10px;margin:6px 0 10px">
+    <div class="card row" style="gap:14px"><b style="font-family:var(--display);font-size:22px;width:24px">1</b><span>Загрузи трек и вставь текст</span></div>
+    <div class="card row" style="gap:14px"><b style="font-family:var(--display);font-size:22px;width:24px">2</b><span>Тапами отметь, когда начинается строка</span></div>
+    <div class="card row" style="gap:14px"><b style="font-family:var(--display);font-size:22px;width:24px">3</b><span>Выбери фрагмент, шрифт и цвет, получи ролик</span></div>
+  </div>
+  <button class="btn acc" id="startGo" style="height:64px;font-size:18px">Сделать эдит</button>
+  <div class="mute" id="startSub" style="text-align:center;font-size:13px"></div>
+  <div class="lbl" style="margin-top:14px">Дополнительно</div>
+  <div class="grid2">
+    <button class="btn dark" data-go="studio" style="height:52px">Студия: шрифт, цвет, анимация</button>
+    <button class="btn dark" data-go="lip" style="height:52px">Липсинг и склейка (тест)</button>
+  </div>
+</section>
+
 <!-- СЕГОДНЯ -->
 <section class="screen" data-s="home">
   <div class="row" style="justify-content:space-between">
-    <div style="font-family:var(--display);font-weight:500;font-size:20px;letter-spacing:-.02em">LUDUS<span style="color:var(--acc)"> EDITS</span></div>
+    <div style="font-family:var(--display);font-weight:500;font-size:20px;letter-spacing:-.02em">LUDUS EDITS</div>
     <div class="pill"><span class="dot"></span><span id="homePill">Автопилот · день 12</span></div>
   </div>
   <div class="mute" id="homeHello" style="font-size:14px">Привет! Эдит на сегодня уже готов.</div>
@@ -330,7 +320,7 @@ html.acc-dark #spGo{box-shadow:5px 5px 0 #111}
 </section>
 
 <!-- ТРЕКИ -->
-<section class="screen on" data-s="tracks">
+<section class="screen" data-s="tracks">
   <div class="h1">Треки</div>
   <button class="upload" data-go="make">
     <span style="font-size:16px;font-weight:700">+ Загрузить трек целиком</span>
@@ -671,9 +661,9 @@ html.acc-dark #spGo{box-shadow:5px 5px 0 #111}
 
 
 <nav id="nav">
-  <button class="on" data-go="tracks"><i></i><svg class="ni"><use href="#i-tracks"/></svg>Треки</button>
+  <button class="on" data-go="start"><i></i><svg class="ni"><use href="#i-auto"/></svg>Главная</button>
+  <button data-go="tracks"><i></i><svg class="ni"><use href="#i-tracks"/></svg>Треки</button>
   <button data-go="studio"><i></i><svg class="ni"><use href="#i-studio"/></svg>Студия</button>
-  <button data-go="lip"><i></i><svg class="ni"><use href="#i-lip"/></svg>Липсинг</button>
   <button data-go="profile"><i></i><svg class="ni"><use href="#i-profile"/></svg>Профиль</button>
 </nav>
 </div>
@@ -713,7 +703,7 @@ const API_BASE = ['app.ludusedits.ru', 'api.duddl.ru', 'localhost', '127.0.0.1']
 const A = p => /^(https?:|blob:|data:)/.test(p) ? p : API_BASE + p;
 
 /* ---------- навигация ---------- */
-const navMap = { lines: 'tracks', process: 'tracks', make: 'studio', pack: 'tracks', plans: 'profile', fan: 'profile' };
+const navMap = { home: 'start', lip: 'studio', lines: 'tracks', process: 'tracks', make: 'studio', pack: 'tracks', plans: 'profile', fan: 'profile' };
 function go(s) {
   $$('.screen').forEach(el => el.classList.toggle('on', el.dataset.s === s));
   const n = navMap[s] || s;
@@ -736,60 +726,6 @@ function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList
   document.getElementById('accPick').oninput = e => applyAcc(e.target.value);
   document.getElementById('accReset').onclick = () => applyAcc(ACC0);
   try { applyAcc(localStorage.getItem('le_acc') || ACC0); } catch (e) {}
-})();
-/* ---------- старт: L и E падают на нитях и стукаются ---------- */
-(function splash() {
-  const box = $('#splash'); if (!box) return;
-  const svg = $('#spLogo'), cnt = $('#spCnt'), go_ = $('#spGo'), hint = $('#spHint'), LEN = 150, G = 1500, W = 150;
-  const lines = [...$$('#spStr line')];
-  /* тело: p — точка подвеса на букве (середина стойки сверху), a — якорь; нити строго параллельны (парралелограмм), буква не вращается */
-  const B = [
-    { el: $('#spL'), ax: 66, off: [14, 42], mid: 28, vx: -300, vy: 0, px: 66, py: 0 },
-    { el: $('#spE'), ax: 240, off: [28, 136], mid: 28, vx: 0, vy: 0, px: 240, py: 0 }
-  ];
-  B.forEach(b => { b.px = b.ax; b.py = 0; });
-  let hits = 0, last = performance.now(), calm = 0, shown = false, alive = true;
-  const buzz = k => { try { TG && TG.HapticFeedback && TG.HapticFeedback.impactOccurred(k); } catch (e) {} };
-  function rope(b) {
-    const dx = b.px - b.ax, dy = b.py, d = Math.hypot(dx, dy);
-    if (d > LEN) { const nx = dx / d, ny = dy / d; b.px = b.ax + nx * LEN; b.py = ny * LEN;
-      const vn = b.vx * nx + b.vy * ny; if (vn > 0) { b.vx -= vn * nx * 1.0; b.vy -= vn * ny * 1.0; if (vn > 500) b.vy -= vn * .18 * ny; } }
-  }
-  function step(dt) {
-    B.forEach(b => { b.vy += G * dt; b.vx *= 1 - .06 * dt; b.vy *= 1 - .06 * dt; b.px += b.vx * dt; b.py += b.vy * dt; rope(b); });
-    const [l, e] = B, lr = l.px - l.mid + W, el = e.px - e.mid;
-    if (lr > el) {
-      const rv = l.vx - e.vx;
-      if (rv > 0) { const m = .5 * (1 + .93) * rv; l.vx -= m; e.vx += m; hits++; cnt.textContent = 'стуков: ' + hits; if (rv > 60) buzz(rv > 260 ? 'medium' : 'light'); }
-      const ov = (lr - el) / 2; l.px -= ov; e.px += ov; B.forEach(rope);
-    }
-  }
-  function draw() {
-    B.forEach(b => b.el.setAttribute('transform', 'translate(' + (b.px - b.mid).toFixed(2) + ',' + b.py.toFixed(2) + ')'));
-    let i = 0; B.forEach(b => b.off.forEach(o => { const ln = lines[i++]; ln.setAttribute('x1', b.ax - b.mid + o); ln.setAttribute('y1', 0); ln.setAttribute('x2', b.px - b.mid + o); ln.setAttribute('y2', b.py); }));
-  }
-  function frame(now) {
-    if (!alive) return; const dt = Math.min(.05, (now - last) / 1000); last = now;
-    const n = Math.ceil(dt / (1 / 300)) || 1; for (let i = 0; i < n; i++) step(dt / n);
-    draw();
-    const e = B[0].vx * B[0].vx + B[1].vx * B[1].vx; calm = e < 900 ? calm + dt : 0;
-    if (!shown && (hits >= 3 || now - T0 > 3500)) { shown = true; go_.classList.add('show'); hint.textContent = 'Тапай по буквам, они раскачиваются'; }
-    requestAnimationFrame(frame);
-  }
-  const T0 = performance.now(); requestAnimationFrame(frame);
-  function push(e) {
-    const t = e.target.closest('.lt'); if (!t) return; const b = B.find(x => x.el === t); const r = t.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2;
-    b.vx += left ? 380 : -380; b.vy -= 60; buzz('light'); hint.textContent = 'Ещё раз!';
-  }
-  svg.addEventListener('pointerdown', push);
-  /* цвет приложения прямо на старте */
-  const C = ['#FFC60A', '#FF8A1F', '#FF5A36', '#E5322D', '#FF4FA3', '#B24CF0', '#8C6BFF', '#2DA8FF', '#18C4D8', '#27D3A2', '#B6F23A', '#FAFAF7'];
-  const sw = $('#spSw'); sw.innerHTML = C.map(c => `<button class="accsw" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
-  sw.onclick = e => { const b = e.target.closest('.accsw'); if (b) applyAcc(b.dataset.c); };
-  try { applyAcc(localStorage.getItem('le_acc') || ACC0); } catch (e) {}
-  const finish = () => { alive = false; box.classList.add('out'); try { TG && TG.setHeaderColor && TG.setHeaderColor('#FAFAF7'); } catch (e) {} setTimeout(() => box.remove(), 450); };
-  go_.onclick = finish; $('#spSkip').onclick = finish;
-  window.__splashStat = () => ({ hits, L: B[0].px, E: B[1].px, ly: B[0].py, ey: B[1].py });
 })();
 
 
@@ -1182,7 +1118,10 @@ $('#render').onclick = () => renderEdit().catch(err => {
     if (!r.ok) { let m = 'Ошибка ' + r.status; try { m = (await r.json()).detail || m; } catch (e) {} if (r.status === 403 && m === 'Доступ закрыт') lockApp(); throw new Error(m); }
     return r.json();
   };
-  window.LE = { api, H, A, tracks: () => tracks, ff: k => ffName(k), fonts: () => fonts };
+  const startUi = () => { const n = tracks.length; $('#startSub').textContent = n ? 'Треков загружено: ' + n + '. Выберешь свой или добавишь новый.' : ''; $('#startPill').textContent = $('#homePill').textContent; };
+  $('#startGo').onclick = () => go(tracks.length ? 'tracks' : 'make');
+  window.LE = { wm: (c, W, H, t) => { try { if (!me || me.owner || me.pro_until) return; const s = Math.round(W * .034), x0 = W - s * 6.5, y0 = H - s * 3, x1 = s * 6.5, y1 = s * 4, leg = 6, k = (t % (2 * leg)) / leg, u = k < 1 ? k : 2 - k, e = u * u * (3 - 2 * u);
+      c.save(); c.font = '700 ' + s + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.globalAlpha = .6; c.fillStyle = '#fff'; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = s * .25; c.fillText('LUDUS EDITS', x0 + (x1 - x0) * e, y0 + (y1 - y0) * e); c.restore(); } catch (e) {} }, startUi, api, H, A, tracks: () => tracks, ff: k => ffName(k), fonts: () => fonts };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   navMap.upload = 'tracks';
   $('.upload').dataset.go = 'upload';
@@ -1300,7 +1239,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     try { tracks = await api('api/tracks'); } catch (e) {
       if (!tracks.length) $('#trackList').innerHTML = '<div class="mute" style="text-align:center;padding:20px">Сервер не ответил. Пробую ещё раз…</div>';
       clearTimeout(loadTracks.t); loadTracks.t = setTimeout(() => loadTracks().catch(() => {}), 3000); throw e;
-    } renderTracks(); renderStudioTracks(); renderHome(); try { paintDaily(); } catch (e) {}
+    } renderTracks(); renderStudioTracks(); renderHome(); try { startUi(); } catch (e) {} try { paintDaily(); } catch (e) {}
     clearTimeout(loadTracks.t);
     if (tracks.some(t => t.status === 'queued' || t.status === 'processing')) loadTracks.t = setTimeout(() => loadTracks().catch(() => {}), 4000);
   }
@@ -2234,7 +2173,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     vid.muted = true; vid.currentTime = 0; r.start(500);
     await Promise.all([vid.play(), ea.play()]).catch(() => {});
     $('#lipMsg').textContent = 'Собираю ролик. Не сворачивай приложение…';
-    await new Promise(res => { const tick = () => { c.drawImage(vid, 0, 0, W, H); overlay(c, W, H, ea.currentTime); $('#lipMsg').textContent = 'Собираю ролик: ' + ea.currentTime.toFixed(0) + ' с. Не сворачивай приложение…';
+    await new Promise(res => { const tick = () => { c.drawImage(vid, 0, 0, W, H); overlay(c, W, H, ea.currentTime); L.wm(c, W, H, ea.currentTime); $('#lipMsg').textContent = 'Собираю ролик: ' + ea.currentTime.toFixed(0) + ' с. Не сворачивай приложение…';
       if (ea.ended || vid.ended) return res(); requestAnimationFrame(tick); }; tick(); });
     r.stop(); vid.pause(); await done; try { AC.close(); } catch (e) {}
     const file = new Blob(out, { type: mt.split(';')[0] }); const fd = new FormData(); fd.append('video', file, 'lip.' + (mt.includes('mp4') ? 'mp4' : 'webm'));
@@ -2301,7 +2240,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
       try { v.currentTime = 0; await v.play(); } catch (e) { toast('Не удалось запустить ролик ' + (i + 1)); continue; }
       await new Promise(res => { const tick = () => {
         const vw = v.videoWidth || W, vh = v.videoHeight || H, s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s;
-        c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh); caption(c, W, H, p.cap, v.currentTime);
+        c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh); caption(c, W, H, p.cap, v.currentTime); L.wm(c, W, H, v.currentTime);
         if (v.ended) return res(); requestAnimationFrame(tick); }; tick(); });
     }
     r.stop(); v.pause(); await done; try { AC.close(); } catch (e) {}

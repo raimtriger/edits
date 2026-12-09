@@ -251,8 +251,17 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 ev.append(f"Dialogue: 0,{_ass_time(s)},{_ass_time(e)},Next,,0,0,0,,"
                           f"{{\\pos({cx},{cy + int(fs * 1.9)})\\fad(180,150)}}{_ass_escape(nxt.text)}")
     if style.watermark:
-        ev.append(f"Dialogue: 2,{_ass_time(0)},{_ass_time(length)},Next,,0,0,0,,"
-                  f"{{\\pos({cx},{H - 140})\\fs30\\alpha&H60&}}{_ass_escape(style.watermark)}")
+        # знак ездит из правого нижнего угла в левый верхний и обратно, по 6 с на ход
+        fs_w = 40; hw = int(len(style.watermark) * fs_w * 0.36) + 20
+        ax, ay, bx, by = W - 60 - hw, H - 170, 60 + hw, 230
+        leg, tt, k = 6.0, 0.0, 0
+        while tt < length:
+            te = min(length, tt + leg)
+            p0, p1 = ((ax, ay), (bx, by)) if k % 2 == 0 else ((bx, by), (ax, ay))
+            ms = int((te - tt) * 1000)
+            ev.append(f"Dialogue: 2,{_ass_time(tt)},{_ass_time(te)},Next,,0,0,0,,"
+                      f"{{\\an5\\move({p0[0]},{p0[1]},{p1[0]},{p1[1]},0,{ms})\\fs{fs_w}\\b1\\alpha&H70&}}{_ass_escape(style.watermark)}")
+            tt, k = te, k + 1
     return header + "\n".join(ev) + "\n"
 
 
