@@ -239,16 +239,18 @@ nav button{height:62px}
 #lipRec{position:absolute;top:10px;left:10px;background:#E5322D;color:#fff;font:700 12px var(--body);padding:4px 8px;display:none}
 .lipst{flex:1;height:44px}
 /* старт */
-#splash{position:fixed;inset:0;z-index:90;background:#FFC60A;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;transition:opacity .45s,transform .45s}
+#splash{position:fixed;inset:0;z-index:90;background:var(--acc);color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;transition:opacity .45s,transform .45s,background .25s}
+html.acc-dark #splash{color:#FAFAF7}
 #splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
 #spTop{position:absolute;top:calc(28px + env(safe-area-inset-top));left:24px;right:24px;display:flex;justify-content:space-between;font:700 13px var(--display);letter-spacing:.06em}
-#spLogo{height:min(52vh,440px);width:auto;overflow:visible;touch-action:manipulation}
-#spLogo .bl{fill:rgba(17,17,17,.07);pointer-events:all;stroke:#111;stroke-width:7;stroke-dasharray:22 14;cursor:pointer;transition:fill .15s;transform-box:fill-box;transform-origin:center}
-#spLogo .bl.on{fill:#111;stroke-dasharray:none;animation:pop .28s ease}
-@keyframes pop{40%{transform:scale(1.07)}}
-#splash.full #spLogo .bl{animation:pop .5s ease}
+#spLogo{height:min(54vh,470px);width:auto;max-width:100%;overflow:visible;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#spLogo .lt{cursor:pointer}
 #spHint{margin:0;font:500 15px var(--body);text-align:center;min-height:22px}
-#spGo{height:60px;padding:0 44px;background:#111;color:var(--acc);font:700 20px var(--display);border:2px solid #111;box-shadow:5px 5px 0 #FAFAF7;opacity:0;pointer-events:none;transform:translateY(8px);transition:.25s}
+#spSw{display:grid;grid-template-columns:repeat(6,32px);gap:8px;justify-content:center}
+#spSw .accsw{width:32px;height:32px;border-color:currentColor}
+#spGo{height:60px;padding:0 44px;background:currentColor;font:700 20px var(--display);border:2px solid currentColor;box-shadow:5px 5px 0 #FAFAF7;opacity:0;pointer-events:none;transform:translateY(8px);transition:.25s;position:relative}
+#spGo span{color:var(--acc)}
+html.acc-dark #spGo{box-shadow:5px 5px 0 #111}
 #spGo.show{opacity:1;pointer-events:auto;transform:none}
 #spSkip{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom));font:600 14px var(--body);padding:10px 18px;text-decoration:underline;text-underline-offset:4px}
 </style>
@@ -257,10 +259,15 @@ nav button{height:62px}
 
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-tracks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 18V5H20V16"/><rect x="3" y="14" width="6" height="6" fill="currentColor"/><rect x="14" y="13" width="6" height="6" fill="currentColor"/></symbol><symbol id="i-studio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="4" width="18" height="16"/><path d="M10 9V15L15 12Z" fill="currentColor"/></symbol><symbol id="i-profile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="8" y="3" width="8" height="8"/><path d="M4 21V16H20V21"/></symbol><symbol id="i-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 4V20M4 12H20"/></symbol><symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 16V4M6 10L12 4L18 10M4 20H20"/></symbol><symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 4V16M6 10L12 16L18 10M4 20H20"/></symbol><symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 15V3M7 8L12 3L17 8M5 12V21H19V12"/></symbol><symbol id="i-tap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><rect x="9" y="9" width="6" height="6" fill="currentColor"/></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 4V20L19 12Z" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="6" y="4" width="4" height="16" fill="currentColor"/><rect x="14" y="4" width="4" height="16" fill="currentColor"/></symbol><symbol id="i-skip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5L16 12L5 19Z" fill="currentColor"/><path d="M20 5V19"/></symbol><symbol id="i-rewind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M19 5L8 12L19 19Z" fill="currentColor"/><path d="M4 5V19"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 12L10 18L20 6"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5L19 19M19 5L5 19"/></symbol><symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M20 12H5M11 5L4 12L11 19"/></symbol><symbol id="i-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 4L17 12L9 20"/></symbol><symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 7H21M3 17H21"/><rect x="13" y="3" width="5" height="8" fill="currentColor"/><rect x="6" y="13" width="5" height="8" fill="currentColor"/></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="4" y="11" width="16" height="10"/><path d="M8 11V4H16V11"/></symbol><symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6H21M9 6V3H15V6M6 6V21H18V6M10 10V17M14 10V17"/></symbol><symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 20L5 15L16 4L20 8L9 19Z"/></symbol><symbol id="i-animation" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="12" height="12"/><rect x="9" y="9" width="12" height="12" fill="currentColor"/></symbol><symbol id="i-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M13 2L5 14H11L10 22L19 9H13Z" fill="currentColor"/></symbol><symbol id="i-lines" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6H21M3 12H14M3 18H18"/></symbol><symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><path d="M12 7V12H16"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18"/><path d="M12 11V17M12 7V8"/></symbol><symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 11L21 3L14 21L11 13Z"/></symbol><symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 18V5H20V16"/><rect x="3" y="14" width="6" height="6" fill="currentColor"/></symbol><symbol id="i-lip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="square" stroke-linejoin="miter"><rect x="8" y="2" width="8" height="12" fill="currentColor"/><path d="M4 11V15H20V11M12 15V22M8 22H16"/></symbol></svg><!-- СТАРТОВЫЙ ЭКРАН: закрашиваем блоки логотипа -->
 <div id="splash" role="dialog" aria-label="Старт">
-  <div id="spTop"><span>LUDUS EDITS</span><span id="spCnt">0 / 6</span></div>
-  <svg id="spLogo" viewBox="-20 -20 463 946" aria-label="Логотип LE"><rect class="bl" data-i="0" x="0" y="0" width="142" height="777"/><rect class="bl" data-i="1" x="0" y="777" width="423" height="129"/><rect class="bl" data-i="2" x="178" y="0" width="120" height="759"/><rect class="bl" data-i="3" x="298" y="0" width="124" height="108"/><rect class="bl" data-i="4" x="298" y="320" width="124" height="108"/><rect class="bl" data-i="5" x="298" y="651" width="124" height="108"/></svg>
-  <p id="spHint">Тапай по буквам, закрась все</p>
-  <button id="spGo" type="button">Поехали!</button>
+  <div id="spTop"><span>LUDUS EDITS</span><span id="spCnt">стуков: 0</span></div>
+  <svg id="spLogo" viewBox="-30 0 460 560" aria-label="Логотип LE на нитях">
+    <g id="spStr" stroke="currentColor" stroke-width="6"><line/><line/><line/><line/></g>
+    <g class="lt" id="spL" fill="currentColor"><rect width="56" height="360"/><rect y="308" width="150" height="52"/></g>
+    <g class="lt" id="spE" fill="currentColor"><rect width="56" height="360"/><rect width="150" height="52"/><rect y="154" width="124" height="52"/><rect y="308" width="150" height="52"/></g>
+  </svg>
+  <p id="spHint">Тапни по букве, раскачай</p>
+  <div id="spSw"></div>
+  <button id="spGo" type="button"><span>Поехали!</span></button>
   <button id="spSkip" type="button">Пропустить</button>
 </div>
 
@@ -676,7 +683,7 @@ nav button{height:62px}
 <script>
 /* ---------- Telegram Mini App ---------- */
 const TG = window.Telegram && Telegram.WebApp;
-try { if (TG && TG.initData) { TG.ready(); TG.expand(); TG.setHeaderColor('#FFC60A'); TG.setBackgroundColor('#FAFAF7'); } } catch (e) {}
+try { if (TG && TG.initData) { TG.ready(); TG.expand(); TG.setHeaderColor(localStorage.getItem('le_acc') || '#FFC60A'); TG.setBackgroundColor('#FAFAF7'); } } catch (e) {}
 document.addEventListener('focusout', () => setTimeout(() => window.scrollTo(0, 0), 80));
 const toMain = el => { try { const m = document.querySelector('main'); if (el && m) m.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 12), behavior: 'smooth' }); } catch (e) {} };
 const fixPage = () => { try { [document.scrollingElement, document.body, document.getElementById('app')].forEach(n => { if (n && n.scrollTop) n.scrollTop = 0; }); } catch (e) {} };
@@ -693,7 +700,7 @@ function applyAcc(hex) {
   document.documentElement.classList.toggle('acc-dark', (0.299 * r + 0.587 * g + 0.114 * b) < 120);
   try { localStorage.setItem('le_acc', hex); } catch (e) {}
   const pk = document.getElementById('accPick'); if (pk) pk.value = hex;
-  document.querySelectorAll('#accSw .accsw').forEach(x => x.classList.toggle('on', x.dataset.c.toLowerCase() === hex.toLowerCase()));
+  document.querySelectorAll('.accsw').forEach(x => x.classList.toggle('on', x.dataset.c.toLowerCase() === hex.toLowerCase()));
 }
 try { applyAcc(localStorage.getItem('le_acc') || ACC0); } catch (e) {}
 const $ = (s, r = document) => r.querySelector(s);
@@ -730,19 +737,59 @@ function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList
   document.getElementById('accReset').onclick = () => applyAcc(ACC0);
   try { applyAcc(localStorage.getItem('le_acc') || ACC0); } catch (e) {}
 })();
-/* ---------- старт: закрась блоки логотипа, потом «Поехали!» ---------- */
+/* ---------- старт: L и E падают на нитях и стукаются ---------- */
 (function splash() {
   const box = $('#splash'); if (!box) return;
-  const bl = $$('#spLogo .bl'), cnt = $('#spCnt'), go_ = $('#spGo'), hint = $('#spHint');
-  let total = 0; try { total = +localStorage.getItem('le_taps') || 0; } catch (e) {}
-  const upd = () => { const n = bl.filter(b => b.classList.contains('on')).length; cnt.textContent = n + ' / 6';
-    if (n === 6) { box.classList.add('full'); hint.textContent = 'Всё закрашено. Погнали!'; go_.classList.add('show'); try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); } catch (e) {} }
-    else { box.classList.remove('full'); go_.classList.remove('show'); hint.textContent = total > 30 ? 'Тапов за всё время: ' + total : 'Тапай по буквам, закрась все'; } };
-  bl.forEach(b => b.addEventListener('click', () => { b.classList.toggle('on'); total++; try { localStorage.setItem('le_taps', total); } catch (e) {} upd(); }));
-  const finish = () => { box.classList.add('out'); try { TG && TG.setHeaderColor && TG.setHeaderColor('#FAFAF7'); } catch (e) {} setTimeout(() => box.remove(), 450); };
+  const svg = $('#spLogo'), cnt = $('#spCnt'), go_ = $('#spGo'), hint = $('#spHint'), LEN = 150, G = 1500, W = 150;
+  const lines = [...$$('#spStr line')];
+  /* тело: p — точка подвеса на букве (середина стойки сверху), a — якорь; нити строго параллельны (парралелограмм), буква не вращается */
+  const B = [
+    { el: $('#spL'), ax: 66, off: [14, 42], mid: 28, vx: -300, vy: 0, px: 66, py: 0 },
+    { el: $('#spE'), ax: 240, off: [28, 136], mid: 28, vx: 0, vy: 0, px: 240, py: 0 }
+  ];
+  B.forEach(b => { b.px = b.ax; b.py = 0; });
+  let hits = 0, last = performance.now(), calm = 0, shown = false, alive = true;
+  const buzz = k => { try { TG && TG.HapticFeedback && TG.HapticFeedback.impactOccurred(k); } catch (e) {} };
+  function rope(b) {
+    const dx = b.px - b.ax, dy = b.py, d = Math.hypot(dx, dy);
+    if (d > LEN) { const nx = dx / d, ny = dy / d; b.px = b.ax + nx * LEN; b.py = ny * LEN;
+      const vn = b.vx * nx + b.vy * ny; if (vn > 0) { b.vx -= vn * nx * 1.0; b.vy -= vn * ny * 1.0; if (vn > 500) b.vy -= vn * .18 * ny; } }
+  }
+  function step(dt) {
+    B.forEach(b => { b.vy += G * dt; b.vx *= 1 - .06 * dt; b.vy *= 1 - .06 * dt; b.px += b.vx * dt; b.py += b.vy * dt; rope(b); });
+    const [l, e] = B, lr = l.px - l.mid + W, el = e.px - e.mid;
+    if (lr > el) {
+      const rv = l.vx - e.vx;
+      if (rv > 0) { const m = .5 * (1 + .93) * rv; l.vx -= m; e.vx += m; hits++; cnt.textContent = 'стуков: ' + hits; if (rv > 60) buzz(rv > 260 ? 'medium' : 'light'); }
+      const ov = (lr - el) / 2; l.px -= ov; e.px += ov; B.forEach(rope);
+    }
+  }
+  function draw() {
+    B.forEach(b => b.el.setAttribute('transform', 'translate(' + (b.px - b.mid).toFixed(2) + ',' + b.py.toFixed(2) + ')'));
+    let i = 0; B.forEach(b => b.off.forEach(o => { const ln = lines[i++]; ln.setAttribute('x1', b.ax - b.mid + o); ln.setAttribute('y1', 0); ln.setAttribute('x2', b.px - b.mid + o); ln.setAttribute('y2', b.py); }));
+  }
+  function frame(now) {
+    if (!alive) return; const dt = Math.min(.05, (now - last) / 1000); last = now;
+    const n = Math.ceil(dt / (1 / 300)) || 1; for (let i = 0; i < n; i++) step(dt / n);
+    draw();
+    const e = B[0].vx * B[0].vx + B[1].vx * B[1].vx; calm = e < 900 ? calm + dt : 0;
+    if (!shown && (hits >= 3 || now - T0 > 3500)) { shown = true; go_.classList.add('show'); hint.textContent = 'Тапай по буквам, они раскачиваются'; }
+    requestAnimationFrame(frame);
+  }
+  const T0 = performance.now(); requestAnimationFrame(frame);
+  function push(e) {
+    const t = e.target.closest('.lt'); if (!t) return; const b = B.find(x => x.el === t); const r = t.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2;
+    b.vx += left ? 380 : -380; b.vy -= 60; buzz('light'); hint.textContent = 'Ещё раз!';
+  }
+  svg.addEventListener('pointerdown', push);
+  /* цвет приложения прямо на старте */
+  const C = ['#FFC60A', '#FF8A1F', '#FF5A36', '#E5322D', '#FF4FA3', '#B24CF0', '#8C6BFF', '#2DA8FF', '#18C4D8', '#27D3A2', '#B6F23A', '#FAFAF7'];
+  const sw = $('#spSw'); sw.innerHTML = C.map(c => `<button class="accsw" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
+  sw.onclick = e => { const b = e.target.closest('.accsw'); if (b) applyAcc(b.dataset.c); };
+  try { applyAcc(localStorage.getItem('le_acc') || ACC0); } catch (e) {}
+  const finish = () => { alive = false; box.classList.add('out'); try { TG && TG.setHeaderColor && TG.setHeaderColor('#FAFAF7'); } catch (e) {} setTimeout(() => box.remove(), 450); };
   go_.onclick = finish; $('#spSkip').onclick = finish;
-  window.__splashFill = () => bl.forEach(b => b.classList.add('on')) || upd();
-  upd();
+  window.__splashStat = () => ({ hits, L: B[0].px, E: B[1].px, ly: B[0].py, ey: B[1].py });
 })();
 
 
