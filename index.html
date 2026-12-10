@@ -768,8 +768,15 @@ const A = p => /^(https?:|blob:|data:)/.test(p) ? p : API_BASE + p;
 
 /* ---------- навигация ---------- */
 const navMap = { home: 'start', lip: 'studio', lines: 'tracks', process: 'tracks', make: 'studio', pack: 'tracks', plans: 'profile', fan: 'profile' };
-function go(s) {
+const navStack = [];
+function goBack(fallback) {
+  let prev; do { prev = navStack.pop(); } while (prev && (prev === 'process' || prev === (document.querySelector('.screen.on') || {}).dataset?.s));
+  go(prev || fallback || 'start', true);
+}
+function go(s, isBack) {
   if (s === 'make' && window.LIVE) s = 'upload';       // демо-сборка на телефоне в боевом режиме не нужна
+  const curS = (document.querySelector('.screen.on') || {}).dataset?.s;
+  if (!isBack && curS && curS !== s) { navStack.push(curS); if (navStack.length > 30) navStack.shift(); }
   $$('.screen').forEach(el => el.classList.toggle('on', el.dataset.s === s));
   const n = navMap[s] || s;
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === n));
@@ -779,7 +786,9 @@ function go(s) {
   try { const m = { make: 'upload_open', studio: 'studio_open', lip: 'lip_open', profile: 'profile_open' }[s]; if (m && window.LE) LE.ev(m); } catch (e) {}
 }
 document.addEventListener('click', e => {
-  const g = e.target.closest('[data-go]'); if (g) { if (g.dataset.go === 'make' && typeof tracks !== 'undefined' && window.LE_ME && LE_ME.rank && LE_ME.rank.tracks != null && tracks.length >= LE_ME.rank.tracks && !LE_ME.owner) return toast('На твоём ранге до ' + LE_ME.rank.tracks + ' треков. Удали ненужный или поднимись выше.'); go(g.dataset.go); }
+  const g = e.target.closest('[data-go]'); if (g && g.classList.contains('back')) return goBack(g.dataset.go);
+  if (g && g.closest('#nav')) navStack.length = 0;      // вкладки нижнего меню начинают путь заново
+  if (g) { if (g.dataset.go === 'make' && typeof tracks !== 'undefined' && window.LE_ME && LE_ME.rank && LE_ME.rank.tracks != null && tracks.length >= LE_ME.rank.tracks && !LE_ME.owner) return toast('На твоём ранге до ' + LE_ME.rank.tracks + ' треков. Удали ненужный или поднимись выше.'); go(g.dataset.go); }
   const t = e.target.closest('[data-toast]'); if (t) toast(t.dataset.toast);
 });
 let tt;
@@ -1252,13 +1261,13 @@ $('#render').onclick = () => renderEdit().catch(err => {
     const p = r.progress; $('#rankBarW').style.display = p ? 'flex' : 'none';
     if (p) { $('#rankBar').style.width = p.pct + '%'; $('#rankNext').textContent = 'До ранга «' + p.next_name + '»: ' + p.pct + '%. Покупок на ' + p.bought[0] + ' из ' + p.bought[1] + ' ₽, друзей ' + p.invited[0] + ' из ' + p.invited[1] + '.' + (p.manual ? ' Продюсера выдаём после проверки.' : ''); }
     const c = r.caps, ln = [];
-    ln.push(r.unlimited ? 'Эдиты не списываются' : 'Баланс: ' + me.free_left + ' эдитов');
+    ln.push(r.unlimited ? 'Эдиты не списываются' : 'Баланс: ' + ed(me.free_left));
     ln.push('Скидка на пакеты: ' + (r.discount || 0) + '%');
     if (r.day_cap) ln.push('Сегодня роликов: ' + r.day_used + ' из ' + r.day_cap + (r.month_total ? ', в месяц не больше ' + r.month_total : ''));
     ln.push('Треков: до ' + (r.tracks === null ? '∞' : r.tracks));
     if (!c.no_wm) ln.push('На роликах водяной знак. Ранг «Артист» убирает его навсегда');
     if (!c.anim) ln.push('Анимации и караоке открываются с ранга Автор');
-    try { const bl = $('#balLine'); bl.style.display = r.unlimited ? 'none' : 'block'; bl.innerHTML = 'На балансе ' + me.free_left + ' эдитов · <u>пакеты и цены</u>'; } catch (e) {}
+    try { const bl = $('#balLine'); bl.style.display = r.unlimited ? 'none' : 'block'; bl.innerHTML = 'На балансе ' + ed(me.free_left) + ' · <u>пакеты и цены</u>'; } catch (e) {}
     $('#rankCaps').innerHTML = ln.map(esc).join('<br>');
     const ok = new Set(c.presets); $$('#presetRow [data-pr]').forEach(b => { b.style.display = ok.has(b.dataset.pr) ? 'flex' : 'none'; });
     try { const kb = $('#kindSeg [data-k="cover"]'); if (kb) { kb.style.opacity = c.anim ? '' : '.45'; if (!c.anim && selKind === 'cover') { selKind = 'edit'; paintKind(); } } } catch (e) {}
@@ -1276,10 +1285,10 @@ $('#render').onclick = () => renderEdit().catch(err => {
     try { shopD = await api('api/shop'); } catch (e) { return toast(e.message); }
     const d = shopD, disc0 = me && me.owner && me.rank ? me.rank.discount : (me && me.rank ? me.rank.discount : 0);
     if (!$('#shopEmail').value) $('#shopEmail').value = pGet('le_email');
-    $('#shopBal').textContent = me && me.rank && me.rank.unlimited ? 'Не списываются' : d.balance + ' эдитов';
+    $('#shopBal').textContent = me && me.rank && me.rank.unlimited ? 'Не списываются' : ed(d.balance);
     $('#shopBalSub').textContent = 'Один ролик стоит 1 эдит, в том числе анимация и караоке. Скидка по рангу: ' + disc0 + '%.';
     $('#shopPacks').innerHTML = d.packs.map(p => { const pr = Math.round(p.list * (100 - disc0) / 100);
-      return `<div class="plan"><span class="row" style="justify-content:space-between;width:100%;align-items:baseline"><b style="font-size:17px">${p.edits} эдитов</b><b style="font-size:20px">${rub(pr)}</b></span>
+      return `<div class="plan"><span class="row" style="justify-content:space-between;width:100%;align-items:baseline"><b style="font-size:17px">${ed(p.edits)}</b><b style="font-size:20px">${rub(pr)}</b></span>
         <span class="mute" style="font-size:13px">${Math.round(pr / p.edits)} ₽ за эдит${disc0 ? ' · по прайсу ' + rub(p.list) + ', скидка ' + disc0 + '% по рангу' : ''}</span>
         <button class="btn acc" data-buy="${esc(p.sku)}" style="height:48px;margin-top:4px">${d.pay_on ? 'Купить' : 'Оплата скоро'}</button></div>`; }).join('');
     const f = d.founder, fc = $('#shopFounder');
@@ -1319,7 +1328,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
   $('#shopPacks').onclick = e => { const b = e.target.closest('[data-buy]'); if (b) buy(b.dataset.buy, b); };
   $('#shopFounder').onclick = e => { const b = e.target.closest('[data-buy]'); if (b) buy(b.dataset.buy, b); };
   $('#promoGo').onclick = async () => { const code = $('#promoIn').value.trim(); if (!code) return toast('Введи код');
-    try { const r = await post('api/promo', { code }); $('#promoIn').value = ''; toast('Готово: ранг «' + r.rank_name + '» и +' + r.credits + ' эдитов'); await loadMe(); loadShop(); } catch (e) { toast(e.message); } };
+    try { const r = await post('api/promo', { code }); $('#promoIn').value = ''; toast('Готово: ранг «' + r.rank_name + '» и +' + ed(r.credits)); await loadMe(); loadShop(); } catch (e) { toast(e.message); } };
   async function loadFriends() {
     try { const r = await api('api/refs'); $('#friendsCard').style.display = 'flex'; $('#friendsCnt').textContent = 'засчитано ' + r.counted + ' из ' + r.invited;
       $('#friendsList').innerHTML = r.list.length ? r.list.map(f => `<div class="row" style="justify-content:space-between;gap:8px"><span>${esc(f.name)}${f.username ? ' <span class="mute">@' + esc(f.username) + '</span>' : ''}</span><span class="mute" style="font-size:12px;white-space:nowrap">${f.counted ? '✓ засчитан' : 'ждём первый эдит'}</span></div>`).join('') : '<span class="mute">Пока никто не пришёл по твоей ссылке</span>'; } catch (e) {} }
@@ -1412,8 +1421,9 @@ $('#render').onclick = () => renderEdit().catch(err => {
       try { await api('api/edits', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ track_id: done.track_id, mode: done.params.mode, bw: done.params.bw, case: done.params.case || '', anim: done.params.anim || 'fade', invert: !!done.params.invert, grade: done.params.grade || '', footage: done.params.footage }) });
         toast('Монтируем новый вариант — придёт в бот'); loadEdits(); loadMe().catch(() => {}); } catch (e) { toast(e.message); }
     };
-    $('#pSub').textContent = tracks.length + ' ' + plural(tracks.length, 'трек', 'трека', 'треков') + ' · ' + edits.filter(e => e.status === 'done').length + ' эдитов';
+    $('#pSub').textContent = tracks.length + ' ' + plural(tracks.length, 'трек', 'трека', 'треков') + ' · ' + ed(edits.filter(e => e.status === 'done').length);
   }
+  const ed = n => n + ' ' + plural(n, 'эдит', 'эдита', 'эдитов');
   const plural = (n, a, b, c) => { const m = n % 10, k = n % 100; return m === 1 && k !== 11 ? a : m >= 2 && m <= 4 && (k < 10 || k >= 20) ? b : c; };
 
   /* треки */
@@ -1718,7 +1728,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
   const mountMsg = document.createElement('div');
   mountMsg.className = 'mute'; mountMsg.style.cssText = 'text-align:center;font-size:13px;min-height:18px';
   mountBtn.after(mountMsg);
-  const costTxt = n => (me && me.rank && me.rank.unlimited) ? '' : ' · ' + n + (n === 1 ? ' эдит' : ' эдита');
+  const costTxt = n => (me && me.rank && me.rank.unlimited) ? '' : ' · ' + ed(n);
   const mountLabel = () => selKind !== 'cover' ? 'Смонтировать' + costTxt(1) : comboStatus() === 'ready' ? 'Оживить обложку' + costTxt(1) : 'Скоро · ' + curStyle().title + ' ' + curFmt().ratio;
   const isBusy = () => edits.some(e => e.status === 'queued' || e.status === 'rendering');
   function syncBusy() {      // пока монтируется ролик (эдит или обложка), новые заказывать нельзя
@@ -2188,9 +2198,9 @@ $('#render').onclick = () => renderEdit().catch(err => {
 
   /* навигация */
   const baseGo = go;
-  go = function (s) {
+  go = function (s, isBack) {
     if (s !== 'lines') stopPlayback();   // ушли с экрана — звук выключается
-    baseGo(s);
+    baseGo(s, isBack);
     if (s === 'tracks') loadTracks().catch(e => toast(e.message));
     if (s === 'home') { loadTracks().catch(() => {}); loadEdits().catch(() => {}); }
     if (s === 'studio') { loadTracks().catch(() => {}); loadFoot().catch(() => {}); loadEdits().catch(() => {}); loadFonts().catch(() => {}); loadCoverReg().catch(() => {}); }
@@ -2385,7 +2395,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     busy = false; $('#lipSave').disabled = false; paint(0);
   };
   window.__lipTest = (txt, st, t) => { style = st; const L = txt.split('\n'); words = []; let tt = 0; L.forEach((ln, li) => ln.split(' ').forEach(w => { words.push({ w, s: tt, e: tt + .5, li }); tt += .5; })); regroup(); ar = 9 / 16; stage.style.display = 'block'; fit2(); paint(t); };
-  const g0 = go; go = function (s) { if (s !== 'lip') { stopPlay(); stage.classList.remove('full'); } else fillTracks(); g0(s); };
+  const g0 = go; go = function (s, isBack) { if (s !== 'lip') { stopPlay(); stage.classList.remove('full'); } else fillTracks(); g0(s, isBack); };
 })();
 
 /* ---------- склейка роликов до / после ---------- */

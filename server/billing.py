@@ -21,6 +21,12 @@ COST = {"edit": 1, "anim": 1, "karaoke": 1}          # один ролик лю�
 _lock = threading.Lock()
 
 
+def ed(n: int) -> str:
+    """1 эдит, 2 эдита, 5 эдитов"""
+    m, k = abs(n) % 10, abs(n) % 100
+    return f"{n} " + ("эдит" if m == 1 and k != 11 else "эдита" if 2 <= m <= 4 and not 12 <= k <= 14 else "эдитов")
+
+
 def init(q):
     q("""CREATE TABLE IF NOT EXISTS payments(id TEXT PRIMARY KEY, user_id INTEGER, sku TEXT, list_price INTEGER, amount INTEGER,
          edits INTEGER, status TEXT, yk_id TEXT, email TEXT, created REAL, paid_at REAL, refunded INTEGER DEFAULT 0)""")

@@ -228,7 +228,7 @@ def user_rank(u) -> tuple[str, dict]:
         if bot and (res["reached"] or res["bonus"]):
             top = res["reached"][-1] if res["reached"] else None
             gift = sum(n for _, n in res["bonus"])
-            msg = (f"Новый ранг: {ranks.NAMES[top]} 🎉 " if top else "") + (f"Подарок: +{gift} эдитов на баланс. " if gift else "") + "Открой профиль, там видно, что ранг даёт."
+            msg = (f"Новый ранг: {ranks.NAMES[top]} 🎉 " if top else "") + (f"Подарок: +{billing.ed(gift)} на баланс. " if gift else "") + "Открой профиль, там видно, что ранг даёт."
             try:
                 bot.send_message(u2["tg_id"], msg)
             except Exception:
@@ -453,9 +453,9 @@ def _on_command(tg_user: dict, text: str):
             bot.send_message(me_id, f"Не нашёл {who}")
         else:
             billing.credit(q, row["id"], n)
-            bot.send_message(me_id, f"{row['name']}: баланс {billing.balance(q, row['id'])} эдитов")
+            bot.send_message(me_id, f"{row['name']}: баланс {billing.ed(billing.balance(q, row['id']))}")
             if n > 0:
-                bot.send_message(row["tg_id"], f"Тебе начислено {n} эдитов. Баланс: {billing.balance(q, row['id'])}.")
+                bot.send_message(row["tg_id"], f"Тебе начислено {billing.ed(n)}. Баланс: {billing.balance(q, row['id'])}.")
     elif cmd == "/promo":        # /promo artist 10 [сколько_раз] [заметка] — код для участника МьюзАп
         parts = arg.split()
         try:
@@ -463,7 +463,7 @@ def _on_command(tg_user: dict, text: str):
             uses = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 1
             note = " ".join(parts[3:] if len(parts) > 2 and parts[2].isdigit() else parts[2:])
             code = billing.promo_create(q, rk, cr, uses, note)
-            bot.send_message(me_id, f"Код: {code}\nДаёт ранг {ranks.NAMES[rk]} и {cr} эдитов, использований: {uses}.\nУчастник вводит его в профиле, в поле «Промокод».")
+            bot.send_message(me_id, f"Код: {code}\nДаёт ранг {ranks.NAMES[rk]} и {billing.ed(cr)}, использований: {uses}.\nУчастник вводит его в профиле, в поле «Промокод».")
         except Exception:
             bot.send_message(me_id, "Пример: /promo artist 10 — код на ранг Артист и 10 эдитов. Для МьюзАп: artist 10, author 30, star 100. Третьим числом можно задать число использований.")
     elif cmd == "/money":        # деньги: оплаты за 30 дней
@@ -646,7 +646,7 @@ def _after_paid(res: dict):
     ev(u["id"], "pay_done", res["sku"])
     p = billing.sku_info(res["sku"])
     if bot:
-        txt = "Оплата прошла. Ты теперь Продюсер 👑 Открой профиль." if res["sku"] == "founder" else f"Оплата прошла: +{res['edits']} эдитов. Баланс: {billing.balance(q, u['id'])}."
+        txt = "Оплата прошла. Ты теперь Продюсер 👑 Открой профиль." if res["sku"] == "founder" else f"Оплата прошла: +{billing.ed(res['edits'])}. Баланс: {billing.balance(q, u['id'])}."
         try:
             bot.send_message(u["tg_id"], txt)
         except Exception:
