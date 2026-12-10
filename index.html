@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="ru">
 <head>
+<script>/* на домене ludusedits.ru обычные браузеры (не Telegram) видят описание сервиса; Telegram, github.io и тесты не затрагиваются */
+try { if (/(^|\.)ludusedits\.ru$/.test(location.hostname) && !/tgWebApp|[?&](dev|local|app)=/.test(location.hash + location.search) && !window.TelegramWebviewProxy) location.replace('about.html'); } catch (e) {}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#FFC60A">
