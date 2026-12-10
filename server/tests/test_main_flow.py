@@ -104,7 +104,7 @@ bu = M.q("SELECT * FROM users WHERE id=?", (b["id"],), one=True)
 M.q("UPDATE tracks SET cover=? WHERE id=?", (os.path.join(tmp, tb + ".mp3"), tb))
 assert err(lambda: make(bu, tb, kind="cover", style="premiere_karaoke")) == 403
 M.q("UPDATE users SET rank_paid='author' WHERE id=?", (b["id"],))
-r = make(bu, tb, kind="cover", style="premiere_karaoke"); assert r["params"]["cost"] == 3
+r = make(bu, tb, kind="cover", style="premiere_karaoke"); assert r["params"]["cost"] == 1
 # ---- продюсер: без списания, потолок 10 в день
 c = mk(300, "C", "ccc"); tc = track(c); M.q("UPDATE users SET rank_paid='producer', free_left=0 WHERE id=?", (c["id"],))
 for _ in range(10): make(c, tc)
@@ -147,4 +147,8 @@ M.daily_tick()
 assert M.q("SELECT COUNT(*) c FROM edits WHERE user_id=?", (s["id"],), one=True)["c"] == 0 and any("на паузе" in m for c_, m in sent if c_ == 600)
 M.q("UPDATE users SET free_left=2, daily_last=NULL WHERE id=?", (s["id"],)); M.daily_tick()
 assert M.q("SELECT COUNT(*) c FROM edits WHERE user_id=?", (s["id"],), one=True)["c"] == 1 and bal(s) == 1
+# ---- авто-режим закрыт ниже Звезды
+au = M.AutoIn(on=True, time="10:00", days=[0, 1], tracks=[], style="last")
+assert err(lambda: M.set_auto(au, M.q("SELECT * FROM users WHERE id=?", (a["id"],), one=True))) == 403
+assert M.set_auto(au, M.q("SELECT * FROM users WHERE id=?", (s["id"],), one=True))["on"] is True
 print("OK, main: сквозные проверки прошли")

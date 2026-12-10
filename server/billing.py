@@ -16,7 +16,7 @@ PACKS = {
     "p100": {"edits": 100, "price": 5990, "title": "Пакет 100 эдитов"},
 }
 FOUNDER = {"price": 49990, "seats": 30, "title": "Статус Продюсер (Founder)"}
-COST = {"edit": 1, "anim": 3, "karaoke": 3}          # во сколько эдитов обходится ролик
+COST = {"edit": 1, "anim": 1, "karaoke": 1}          # один ролик любого вида = 1 эдит
 
 _lock = threading.Lock()
 

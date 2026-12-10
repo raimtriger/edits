@@ -1266,7 +1266,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     const d = shopD, disc0 = me && me.owner && me.rank ? me.rank.discount : (me && me.rank ? me.rank.discount : 0);
     if (!$('#shopEmail').value) $('#shopEmail').value = pGet('le_email');
     $('#shopBal').textContent = me && me.rank && me.rank.unlimited ? 'Не списываются' : d.balance + ' эдитов';
-    $('#shopBalSub').textContent = 'Эдит стоит 1, анимация и караоке по ' + d.cost.anim + '. Скидка по рангу: ' + disc0 + '%.';
+    $('#shopBalSub').textContent = 'Один ролик стоит 1 эдит, в том числе анимация и караоке. Скидка по рангу: ' + disc0 + '%.';
     $('#shopPacks').innerHTML = d.packs.map(p => { const pr = Math.round(p.list * (100 - disc0) / 100);
       return `<div class="plan"><span class="row" style="justify-content:space-between;width:100%;align-items:baseline"><b style="font-size:17px">${p.edits} эдитов</b><b style="font-size:20px">${rub(pr)}</b></span>
         <span class="mute" style="font-size:13px">${Math.round(pr / p.edits)} ₽ за эдит${disc0 ? ' · по прайсу ' + rub(p.list) + ', скидка ' + disc0 + '% по рангу' : ''}</span>
@@ -1317,7 +1317,9 @@ $('#render').onclick = () => renderEdit().catch(err => {
 
   function paintDaily() {
     const sw = $('#dailySw'); if (!sw || !me) return;
-    const A_ = me.auto || {};
+    const lock = !(me.owner || me.pro_until || (me.rank && me.rank.caps.auto));
+    $('#autoCard').style.opacity = lock ? '.45' : '';
+    const A_ = lock ? {} : (me.auto || {});
     sw.style.background = A_.on ? 'var(--acc)' : 'var(--card2)';
     sw.firstElementChild.style.transform = A_.on ? 'translateX(20px)' : 'none';
     $('#autoSet').style.display = A_.on ? 'flex' : 'none';
@@ -1334,6 +1336,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     catch (e) { toast(e.message); }
   }
   $('#dailyBtn') && ($('#dailyBtn').onclick = async () => {
+    if (!(me.owner || me.pro_until || (me.rank && me.rank.caps.auto))) return toast('Авто-режим открывается с ранга Звезда');
     const on = !(me.auto || {}).on; await saveAuto({ on });
     toast(on ? 'Авто-режим включён: эдиты придут в бот в выбранное время' : 'Авто-режим выключен');
   });
@@ -1705,7 +1708,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
   mountMsg.className = 'mute'; mountMsg.style.cssText = 'text-align:center;font-size:13px;min-height:18px';
   mountBtn.after(mountMsg);
   const costTxt = n => (me && me.rank && me.rank.unlimited) ? '' : ' · ' + n + (n === 1 ? ' эдит' : ' эдита');
-  const mountLabel = () => selKind !== 'cover' ? 'Смонтировать' + costTxt(1) : comboStatus() === 'ready' ? 'Оживить обложку' + costTxt(3) : 'Скоро · ' + curStyle().title + ' ' + curFmt().ratio;
+  const mountLabel = () => selKind !== 'cover' ? 'Смонтировать' + costTxt(1) : comboStatus() === 'ready' ? 'Оживить обложку' + costTxt(1) : 'Скоро · ' + curStyle().title + ' ' + curFmt().ratio;
   const isBusy = () => edits.some(e => e.status === 'queued' || e.status === 'rendering');
   function syncBusy() {      // пока монтируется ролик (эдит или обложка), новые заказывать нельзя
     const b = isBusy();

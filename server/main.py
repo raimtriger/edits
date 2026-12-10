@@ -748,6 +748,8 @@ class AutoIn(BaseModel):
 def set_auto(body: AutoIn, u=Depends(current_user)):
     if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", body.time):
         raise HTTPException(400, "время в формате ЧЧ:ММ")
+    if body.on and not (u["is_owner"] or is_pro(u) or ranks.CAPS[user_rank(u)[0]]["auto"]):
+        raise HTTPException(403, "Авто-режим открывается с ранга Звезда")
     days = sorted({d for d in body.days if 0 <= d <= 6}) or list(range(7))
     mine = {r["id"] for r in q("SELECT id FROM tracks WHERE user_id=?", (u["id"],))}
     cfg = {"on": body.on, "time": body.time, "days": days, "tracks": [t for t in body.tracks if t in mine][:3],
