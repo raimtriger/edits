@@ -410,7 +410,6 @@ nav button{height:62px}
       <div class="covprev" id="covPrev"></div>
       <div class="mute" id="styleDesc" style="font-size:12px"></div></div>
     <div id="fieldsBox" style="display:flex;flex-direction:column;gap:12px"></div>
-    <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Шрифт</span><div id="covFontChips" style="display:flex;flex-wrap:wrap;gap:8px"></div></div>
   </div>
   <details id="adv" style="display:flex;flex-direction:column"><summary style="cursor:pointer;list-style:none;padding:12px 14px;border-radius:14px;background:var(--card);font-weight:600;font-size:14px;display:flex;justify-content:space-between;align-items:center">Тонкая настройка<span class="mute" style="font-size:12px;font-weight:500">анимация · регистр · цвет · шрифт</span></summary>
   <div style="margin-top:12px;display:flex;flex-direction:column"><div id="tplBlock" class="live-only" style="flex-direction:column;gap:8px"><span class="lbl">Мои сохранённые стили</span>
@@ -431,6 +430,7 @@ nav button{height:62px}
       <div class="grid3"><button class="tog" id="inv">Инверсия</button><span></span><span></span></div>
       <div class="mute" style="font-size:12px">Инверсия: под буквами цвета кадра переворачиваются.</div></div></div>
   <div class="live-only" style="flex-direction:column;gap:8px"><span class="lbl">Шрифт</span>
+    <div class="mute" id="fontHint" style="font-size:12px"></div>
     <div id="fontChips" style="display:flex;flex-wrap:wrap;gap:8px"></div>
     <input type="file" id="fontFile" class="vh">
   </div>
@@ -1749,6 +1749,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
   function paintKind() {
     $$('#kindSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === selKind));
     const cov = selKind === 'cover';
+    try { $$('#fontChips [data-fn]').forEach(c => c.classList.toggle('on', c.dataset.fn === actFont())); $('#fontHint').textContent = fontHintTxt(); } catch (e) {}
     $('#gradeBlock').style.display = cov ? 'none' : 'flex';
     footBlock.style.display = cov ? 'none' : ''; modeBlock.style.display = cov ? 'none' : ''; $('#tplBlock').style.setProperty('display', cov ? 'none' : 'flex', 'important');
     $('#coverBox').style.setProperty('display', cov ? 'flex' : 'none', 'important');
@@ -1850,6 +1851,8 @@ $('#render').onclick = () => renderEdit().catch(err => {
 
   /* шрифты */
   let fonts = [], selFont = 'inter';
+  const actFont = () => selKind === 'cover' ? covFont : selFont;       // один ряд шрифтов в «Тонкой настройке» для эдита и для анимации
+  const fontHintTxt = () => selKind === 'cover' ? 'Для анимации. По умолчанию Benzin или Unbounded.' : '';
   try { selFont = localStorage.getItem('le_font') || 'inter'; } catch (e) {}
   const loadedFF = {};
   const ffName = k => 'LEF_' + k.replace(/[^a-z0-9]/gi, '_');
@@ -1861,20 +1864,14 @@ $('#render').onclick = () => renderEdit().catch(err => {
     fonts = await api('api/fonts');
     if (!fonts.find(f => f.key === selFont)) selFont = 'inter';
     fonts.forEach(ensureFace);
-    $('#fontChips').innerHTML = fonts.map(f => `<button class="chip ${f.key === selFont ? 'on' : ''}" data-fn="${esc(f.key)}"
+    $('#fontChips').innerHTML = fonts.map(f => `<button class="chip ${f.key === actFont() ? 'on' : ''}" data-fn="${esc(f.key)}"
         style="font-family:'${ffName(f.key)}',var(--body);font-size:15px;display:flex;align-items:center;gap:8px">${esc(f.name)}${f.own ? `<span data-fdel="${esc(f.key.slice(2))}" aria-label="Удалить шрифт" style="opacity:.6;font-family:var(--body)">✕</span>` : ''}</button>`).join('')
       + `<label class="chip" for="fontFile" style="display:flex;align-items:center;border:1.5px dashed #3A3A40;background:transparent">+ Свой шрифт</label>`;
     if (!fonts.find(f => f.key === covFont)) covFont = (fonts.find(f => f.key === 'benzin') || fonts.find(f => f.key === 'unbounded') || fonts[0] || {}).key || 'inter';   // по умолчанию Benzin, иначе Unbounded
-    $('#covFontChips').innerHTML = fonts.map(f => `<button class="chip ${f.key === covFont ? 'on' : ''}" data-fn="${esc(f.key)}" style="font-family:'${ffName(f.key)}',var(--body);font-size:15px">${esc(f.name)}</button>`).join('');
     if (selKind === 'cover') paintPrev();
     if (!loadFonts.done) { loadFonts.done = 1; let had = ''; try { had = localStorage.getItem('le_font') || ''; } catch (e) {}
       if (!had) try { applyStyleObj(PRESETS.classic); } catch (e) {} }
   }
-  $('#covFontChips').onclick = e => {
-    const b = e.target.closest('[data-fn]'); if (!b) return;
-    covFont = b.dataset.fn; try { localStorage.setItem('le_covfont', covFont); } catch (err) {}
-    $$('#covFontChips [data-fn]').forEach(c => c.classList.toggle('on', c === b)); paintPrev();
-  };
   $('#fontChips').onclick = async e => {
     const del = e.target.closest('[data-fdel]');
     if (del) {
@@ -1883,7 +1880,8 @@ $('#render').onclick = () => renderEdit().catch(err => {
       return;
     }
     const b = e.target.closest('[data-fn]'); if (!b) return;
-    selFont = b.dataset.fn; try { localStorage.setItem('le_font', selFont); } catch (err) {}
+    if (selKind === 'cover') { covFont = b.dataset.fn; try { localStorage.setItem('le_covfont', covFont); } catch (err) {} }   // у анимаций свой выбранный шрифт
+    else { selFont = b.dataset.fn; try { localStorage.setItem('le_font', selFont); } catch (err) {} }
     $$('#fontChips [data-fn]').forEach(c => c.classList.toggle('on', c === b));
     if (selKind === 'cover') paintPrev();
   };
