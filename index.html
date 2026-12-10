@@ -277,7 +277,7 @@ nav button{height:62px}
   <button class="btn acc" id="startGo" style="height:64px;font-size:18px">Сделать эдит</button>
   <div class="mute" id="startSub" style="text-align:center;font-size:13px"></div>
   <div class="card" id="startRef" style="display:none;flex-direction:column;gap:8px;margin-top:6px">
-    <span style="font-size:15px;font-weight:700">Позови друга: +1 эдит тебе и ему</span>
+    <span style="font-size:15px;font-weight:700">Позови друга: ему +1 эдит, тебе шаг к рангу</span>
     <span class="mute" style="font-size:13px" id="startRefSub"></span>
     <button class="btn dark" id="startRefGo" style="height:48px">Отправить ссылку</button>
   </div>
@@ -549,11 +549,34 @@ nav button{height:62px}
   <button class="btn acc" data-toast="Собираем остальное — пришлём в бот">Собрать остальное</button>
 </section>
 
-<!-- ТАРИФЫ -->
+<!-- РАНГИ -->
 <section class="screen" data-s="plans">
   <div class="row"><button class="back" data-go="profile" aria-label="Назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3"><path d="M15 6l-6 6 6 6"/></svg></button><div class="h2">Ранги</div></div>
-  <div class="mute" style="font-size:14px">Ранг растёт от роликов, друзей и активных дней. Выше всех Продюсер, его можно купить.</div>
+  <div class="mute" style="font-size:14px">Ранг растёт от покупок пакетов (по прайсу, до скидки) и друзей. Друг засчитывается, когда сделает свой первый эдит. Чем выше ранг, тем больше скидка на пакеты.</div>
   <div id="planList" style="display:flex;flex-direction:column;gap:10px"></div>
+  <div class="card" id="friendsCard" style="display:none;flex-direction:column;gap:10px">
+    <div class="row" style="justify-content:space-between;align-items:baseline"><span class="lbl" style="margin:0">Твои друзья</span><span class="mute" id="friendsCnt" style="font-size:12px"></span></div>
+    <div id="friendsList" style="display:flex;flex-direction:column;gap:6px;font-size:14px"></div>
+    <button class="btn dark" id="friendsGo" style="height:48px">Позвать друга</button>
+  </div>
+</section>
+
+<!-- ПАКЕТЫ -->
+<section class="screen" data-s="shop">
+  <div class="row"><button class="back" data-go="profile" aria-label="Назад"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="3"><path d="M15 6l-6 6 6 6"/></svg></button><div class="h2">Пакеты эдитов</div></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:4px"><span class="lbl" style="margin:0">На балансе</span>
+    <div id="shopBal" style="font-family:var(--display);font-weight:800;font-size:30px;letter-spacing:-.02em">…</div>
+    <span class="mute" id="shopBalSub" style="font-size:13px"></span></div>
+  <div id="shopPacks" style="display:flex;flex-direction:column;gap:10px"></div>
+  <div class="card" id="shopFounder" style="display:none;flex-direction:column;gap:8px"></div>
+  <label style="display:flex;flex-direction:column;gap:6px"><span class="mute" style="font-size:13px">Email для чека</span>
+    <input class="inp" id="shopEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@mail.ru" style="height:48px"></label>
+  <div class="card" style="display:flex;flex-direction:column;gap:8px">
+    <span style="font-size:15px;font-weight:700">Есть промокод?</span>
+    <div class="row" style="gap:8px"><input class="inp" id="promoIn" placeholder="MU-XXXXXX" autocapitalize="characters" style="height:48px;flex:1;text-transform:uppercase"><button class="btn dark" id="promoGo" style="height:48px;padding:0 16px">Применить</button></div>
+  </div>
+  <div class="mute" id="shopNote" style="font-size:12px;line-height:1.5">Оплата банковской картой на странице ЮKassa, она откроется в браузере. Чек придёт на email. Эдиты не сгорают. Неиспользованные можно вернуть.</div>
+  <div id="shopLegal" style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px"></div>
 </section>
 
 <!-- ПРОФИЛЬ -->
@@ -574,9 +597,10 @@ nav button{height:62px}
     </div>
     <div class="mute" id="rankCaps" style="font-size:13px"></div>
   </div>
-  <button class="card row" data-go="plans" style="justify-content:space-between;text-align:left;width:100%">
+  <button class="btn dark" data-go="plans" style="height:48px">Все ранги и мои друзья</button>
+  <button class="card row" data-go="shop" style="justify-content:space-between;text-align:left;width:100%">
     <span style="display:flex;flex-direction:column;gap:4px"><span class="lbl" style="color:var(--acc)" id="pPlan">Доступ «Основатель»</span><span class="mute" style="font-size:14px" id="pPlanSub">Всё открыто · бесплатно</span></span>
-    <span style="font-weight:600;font-size:13px">Все ранги</span></button>
+    <span style="font-weight:600;font-size:13px">Пакеты</span></button>
   <div class="card" id="autoCard" style="display:flex;flex-direction:column;gap:12px">
     <button class="row" id="dailyBtn" style="justify-content:space-between;text-align:left;width:100%;gap:12px">
       <span style="display:flex;flex-direction:column;gap:4px"><span style="font-size:15px;font-weight:700">Авто-режим</span><span class="mute" style="font-size:13px">Бот сам пришлёт новый эдит на твой трек в нужное время</span></span>
@@ -746,10 +770,11 @@ function go(s) {
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === n));
   $('main').scrollTop = 0;
   if (s === 'process') runProcess();
+  try { window.LE_onGo && LE_onGo(s); } catch (e) {}
   try { const m = { make: 'upload_open', studio: 'studio_open', lip: 'lip_open', profile: 'profile_open' }[s]; if (m && window.LE) LE.ev(m); } catch (e) {}
 }
 document.addEventListener('click', e => {
-  const g = e.target.closest('[data-go]'); if (g) { if (g.dataset.go === 'make' && typeof tracks !== 'undefined' && tracks.length >= 3 && !(typeof me !== 'undefined' && me && me.owner)) return toast('Можно держать до 3 треков. Удали ненужный и загрузи новый.'); go(g.dataset.go); }
+  const g = e.target.closest('[data-go]'); if (g) { if (g.dataset.go === 'make' && typeof tracks !== 'undefined' && window.LE_ME && LE_ME.rank && LE_ME.rank.tracks != null && tracks.length >= LE_ME.rank.tracks && !LE_ME.owner) return toast('На твоём ранге до ' + LE_ME.rank.tracks + ' треков. Удали ненужный или поднимись выше.'); go(g.dataset.go); }
   const t = e.target.closest('[data-toast]'); if (t) toast(t.dataset.toast);
 });
 let tt;
@@ -896,11 +921,11 @@ renderPack();
 
 /* ---------- ранги (бывший экран тарифов) ---------- */
 const LADDER = [
-  ['Начинающий', 'Сразу при входе', '3 эдита на старте и бонусы за друзей. Водяной знак. До 3 треков.'],
-  ['Артист', 'Первый платный месяц или рост: 5 роликов, 1 друг, 3 активных дня', '10 эдитов, 1 анимация и 1 караоке в месяц. Без водяного знака, до 5 треков, привязка артиста из Яндекс Музыки.'],
-  ['Автор', 'Подписка 2 месяца подряд или рост: 30 роликов, 5 друзей, 14 активных дней', '30 эдитов, 5 анимаций и 5 караоке в месяц. Свои шрифты, до 10 треков.'],
-  ['Звезда', 'Рост: 90 роликов, 20 друзей, 45 активных дней, или оплата', '3 эдита в день приходят в бота, 3 анимации и 3 караоке в месяц. Ссылки на Яндекс Диск со своими видео, до 20 треков.'],
-  ['Продюсер', '39 999 ₽ один раз или рост: 200 роликов, 100 друзей, 100 активных дней', 'Без лимита по рангу, до 200 роликов в месяц. Приоритет в очереди, ранний доступ к новому.']];
+  ['Начинающий', 'Сразу при входе', '3 бесплатных эдита с водяным знаком. 1 трек. Стили «Классика» и «Ч/Б». Скидки на пакеты нет.'],
+  ['Артист', 'Купить любой пакет и позвать 1 друга', 'Скидка 10% на пакеты. До 3 треков, все стили, без водяного знака. Подарок: +5 эдитов.'],
+  ['Автор', 'Пакетов на 3 000 ₽ и 5 друзей', 'Скидка 20%. До 7 треков. Анимации и караоке, свои шрифты. Подарок: +10 эдитов.'],
+  ['Звезда', 'Пакетов на 10 000 ₽ и 20 друзей', 'Скидка 30%. До 10 треков. Авто-режим: эдиты сами приходят в бот. Подарок: +20 эдитов.'],
+  ['Продюсер', 'Пакетов на 20 000 ₽ и 50 друзей (после проверки) или статус за 49 990 ₽', 'Эдиты не списываются: до 10 роликов в день и 200 в месяц. Приоритет в очереди, закрытый чат «Совет», скидка 30%.']];
 function renderPlans() {
   const cur = window.LE_RANK || null, ki = ['newbie', 'artist', 'author', 'star', 'producer', 'founder'].indexOf(cur);
   $('#planList').innerHTML = LADDER.map((p, i) => `
@@ -1156,7 +1181,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
   const ev = (name, meta) => { try { api('api/ev', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, meta: meta || '' }) }).catch(() => {}); } catch (e) {} };
   const startUi = () => { const n = tracks.length;
     if (me && me.queue) { const w = me.queue.now + me.queue.waiting; $('#startQueue').textContent = w ? 'Сервер сейчас монтирует: ' + me.queue.now + ', в очереди: ' + me.queue.waiting + '. Ты не один, кто хочет эдит 🙂' : 'Сервер свободен, монтаж начнётся сразу'; }
-    if (me && me.ref && me.ref.link) { $('#startRef').style.display = 'flex'; $('#startRefSub').textContent = 'Друг делает ' + me.ref.need + ' эдита, и тебе +1 бесплатный. Засчитано друзей: ' + me.ref.counted + (me.ref.invited > me.ref.counted ? ' (ещё ' + (me.ref.invited - me.ref.counted) + ' в пути)' : '') + (me.month_cap ? ' · роликов в этом месяце: ' + me.month_used + ' из ' + me.month_cap : ''); }
+    if (me && me.ref && me.ref.link) { $('#startRef').style.display = 'flex'; $('#startRefSub').textContent = 'Друг получит бесплатный эдит, а тебе засчитается приглашение, когда он сделает первый ролик. Засчитано друзей: ' + me.ref.counted + (me.ref.invited > me.ref.counted ? ' (ещё ' + (me.ref.invited - me.ref.counted) + ' ждут первый эдит)' : ''); }
      $('#startSub').textContent = n ? 'Треков загружено: ' + n + '. Выберешь свой или добавишь новый.' : ''; $('#startPill').textContent = $('#homePill').textContent; };
   $('#startGo').onclick = () => { ev('start_go'); go(tracks.length ? 'tracks' : 'upload'); };
   $('#startRefGo').onclick = () => { if (!me || !me.ref) return; ev('invite_copy'); const txt = 'Делаю эдиты на свои треки в LUDUS EDITS. Заходи, дам бесплатный эдит:'; const u = 'https://t.me/share/url?url=' + encodeURIComponent(me.ref.link) + '&text=' + encodeURIComponent(txt);
@@ -1178,19 +1203,20 @@ $('#render').onclick = () => renderEdit().catch(err => {
       av.textContent = me.name.split(' ').map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
       if (ph) { av.textContent = ''; av.style.background = "var(--card2) url('" + ph + "') center/cover"; } }
     const proTo = me.pro_until ? new Date(me.pro_until * 1000).toLocaleDateString('ru-RU') : '';
-    $('#pPlan').textContent = me.owner ? 'Доступ «Основатель»' : proTo ? 'Безлимит' : 'Бесплатный доступ';
-    $('#pPlanSub').textContent = me.owner ? 'Безлимит · бесплатно' : proTo ? 'До ' + proTo + ' · до ' + me.pro_daily + ' роликов в день' : 'Осталось эдитов: ' + me.free_left;
-    $('#homePill').textContent = me.owner ? 'Основатель · безлимит' : proTo ? 'Безлимит до ' + proTo : 'Бесплатно · осталось ' + me.free_left;
+    window.LE_ME = me;
+    $('#pPlan').textContent = me.owner ? 'Доступ «Основатель»' : proTo ? 'Безлимит' : 'Баланс эдитов';
+    $('#pPlanSub').textContent = me.owner ? 'Безлимит · бесплатно' : proTo ? 'До ' + proTo + ' · до ' + me.pro_daily + ' роликов в день' : me.free_left + ' · пополнить в «Пакетах»';
+    $('#homePill').textContent = me.owner ? 'Основатель · безлимит' : proTo ? 'Безлимит до ' + proTo : 'Эдитов: ' + me.free_left;
     try { paintRank(); viewAsInit(); renderPlans(); } catch (e) {}
     $('#homeHello').textContent = 'Привет, ' + first + '!';
     paintDaily();
   }
   const RK = ['Начинающий', 'Артист', 'Автор', 'Звезда', 'Продюсер', 'Основатель'], RKEY = ['newbie', 'artist', 'author', 'star', 'producer', 'founder'];
   const ALLP = ['classic', 'cyan', 'invert', 'bw'];
-  const PCAPS = { newbie: { edits: null, anim: 0, karaoke: 0, fonts: false, presets: ['classic', 'bw'], no_wm: false, tracks: 3 }, artist: { edits: 10, anim: 1, karaoke: 1, fonts: false, presets: ALLP, no_wm: true, tracks: 5 },
-    author: { edits: 30, anim: 5, karaoke: 5, fonts: true, presets: ALLP, no_wm: true, tracks: 10 }, star: { edits: 90, anim: 3, karaoke: 3, fonts: true, presets: ALLP, no_wm: true, tracks: 20 },
-    producer: { edits: null, anim: null, karaoke: null, fonts: true, presets: ALLP, no_wm: true, tracks: 20 }, founder: { edits: null, anim: null, karaoke: null, fonts: true, presets: ALLP, no_wm: true, tracks: null } };
-  const NEXTP = { newbie: [18, 5, 1], artist: [28, 30, 5], author: [45, 90, 20], star: [60, 200, 100] };
+  const PCAPS = { newbie: { anim: false, fonts: false, auto: false, presets: ['classic', 'bw'], no_wm: false, tracks: 1, discount: 0 }, artist: { anim: false, fonts: false, auto: false, presets: ALLP, no_wm: true, tracks: 3, discount: 10 },
+    author: { anim: true, fonts: true, auto: false, presets: ALLP, no_wm: true, tracks: 7, discount: 20 }, star: { anim: true, fonts: true, auto: true, presets: ALLP, no_wm: true, tracks: 10, discount: 30 },
+    producer: { anim: true, fonts: true, auto: true, presets: ALLP, no_wm: true, tracks: 15, discount: 30, unlimited: true }, founder: { anim: true, fonts: true, auto: true, presets: ALLP, no_wm: true, tracks: null, discount: 0, unlimited: true } };
+  const NEXTP = { newbie: [25, 1, 1], artist: [40, 3000, 5], author: [50, 10000, 20], star: [60, 20000, 50] };
   let realRank = null;
   function viewAsInit() {
     if (!me || !me.owner || !me.rank) return;
@@ -1206,8 +1232,8 @@ $('#render').onclick = () => renderEdit().catch(err => {
     $$('#viewAsSw [data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === k));
     if (k === 'founder') me.rank = realRank; else {
       const i = RKEY.indexOf(k), c = PCAPS[k], n = NEXTP[k];
-      me.rank = { key: k, name: RK[i], caps: c, used: { edit: 0, anim: 0, karaoke: 0 }, tracks: c.tracks,
-        progress: n ? { next: RKEY[i + 1], next_name: RK[i + 1], pct: n[0], videos: [Math.round(n[1] * n[0] / 100), n[1]], invited: [Math.round(n[2] * n[0] / 100), n[2]] } : null };
+      me.rank = { key: k, name: RK[i], caps: c, tracks: c.tracks, discount: c.discount, unlimited: !!c.unlimited, day_cap: k === 'producer' ? 10 : 5, day_used: 0,
+        progress: n ? { next: RKEY[i + 1], next_name: RK[i + 1], pct: n[0], bought: [Math.round(n[1] * n[0] / 100), n[1]], invited: [Math.round(n[2] * n[0] / 100), n[2]], manual: k === 'star' } : null };
     }
     paintRank();
   }
@@ -1215,16 +1241,80 @@ $('#render').onclick = () => renderEdit().catch(err => {
     const r = me && me.rank; if (!r) return;
     window.LE_RANK = r.key; const i = RKEY.indexOf(r.key); $('#rankCard').style.display = 'flex'; $('#rankName').textContent = r.name; $('#rankStep').textContent = 'ступень ' + (i + 1) + ' из 6';
     const p = r.progress; $('#rankBarW').style.display = p ? 'flex' : 'none';
-    if (p) { $('#rankBar').style.width = p.pct + '%'; $('#rankNext').textContent = 'До ранга «' + p.next_name + '»: ' + p.pct + '%. Роликов ' + p.videos[0] + ' из ' + p.videos[1] + ', друзей ' + p.invited[0] + ' из ' + p.invited[1] + '.'; }
-    const c = r.caps, u = r.used, lim = v => v === null ? '∞' : v, ln = [];
-    if (r.key === 'newbie') ln.push('Эдитов осталось: ' + me.free_left + '. Анимации и караоке с ранга Артист.');
-    else { ln.push('В этом месяце: эдиты ' + u.edit + '/' + lim(c.edits) + ', анимации ' + u.anim + '/' + lim(c.anim) + ', караоке ' + u.karaoke + '/' + lim(c.karaoke)); }
+    if (p) { $('#rankBar').style.width = p.pct + '%'; $('#rankNext').textContent = 'До ранга «' + p.next_name + '»: ' + p.pct + '%. Покупок на ' + p.bought[0] + ' из ' + p.bought[1] + ' ₽, друзей ' + p.invited[0] + ' из ' + p.invited[1] + '.' + (p.manual ? ' Продюсера выдаём после проверки.' : ''); }
+    const c = r.caps, ln = [];
+    ln.push(r.unlimited ? 'Эдиты не списываются' : 'Баланс: ' + me.free_left + ' эдитов');
+    ln.push('Скидка на пакеты: ' + (r.discount || 0) + '%');
+    if (r.day_cap) ln.push('Сегодня роликов: ' + r.day_used + ' из ' + r.day_cap + (r.month_total ? ', в месяц не больше ' + r.month_total : ''));
     ln.push('Треков: до ' + (r.tracks === null ? '∞' : r.tracks));
+    if (!c.anim) ln.push('Анимации и караоке открываются с ранга Автор');
     $('#rankCaps').innerHTML = ln.map(esc).join('<br>');
     const ok = new Set(c.presets); $$('#presetRow [data-pr]').forEach(b => { b.style.display = ok.has(b.dataset.pr) ? 'flex' : 'none'; });
-    $('#homePill').textContent = r.name + (r.key === 'newbie' ? ' · осталось ' + me.free_left : '');
-    if (!me.owner && !me.pro_until && r.key !== 'newbie') { $('#pPlan').textContent = 'Ранг «' + r.name + '»'; $('#pPlanSub').textContent = 'Лимиты считаются на месяц'; }
+    try { const kb = $('#kindSeg [data-k="cover"]'); if (kb) { kb.style.opacity = c.anim ? '' : '.45'; if (!c.anim && selKind === 'cover') { selKind = 'edit'; paintKind(); } } } catch (e) {}
+    $('#homePill').textContent = r.name + (r.unlimited ? '' : ' · эдитов ' + me.free_left);
+    if (!me.owner && !me.pro_until) { $('#pPlan').textContent = 'Баланс эдитов'; $('#pPlanSub').textContent = (r.unlimited ? 'Не списываются' : me.free_left) + ' · пополнить в «Пакетах»'; }
   }
+
+  /* ---------- пакеты, оплата, промокод, друзья ---------- */
+  const rub = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽';
+  const post = (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  let shopD = null, payWatch = null;
+  const pGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const pSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
+  async function loadShop() {
+    try { shopD = await api('api/shop'); } catch (e) { return toast(e.message); }
+    const d = shopD, disc0 = me && me.owner && me.rank ? me.rank.discount : (me && me.rank ? me.rank.discount : 0);
+    if (!$('#shopEmail').value) $('#shopEmail').value = pGet('le_email');
+    $('#shopBal').textContent = me && me.rank && me.rank.unlimited ? 'Не списываются' : d.balance + ' эдитов';
+    $('#shopBalSub').textContent = 'Эдит стоит 1, анимация и караоке по ' + d.cost.anim + '. Скидка по рангу: ' + disc0 + '%.';
+    $('#shopPacks').innerHTML = d.packs.map(p => { const pr = Math.round(p.list * (100 - disc0) / 100);
+      return `<div class="plan"><span class="row" style="justify-content:space-between;width:100%;align-items:baseline"><b style="font-size:17px">${p.edits} эдитов</b><b style="font-size:20px">${rub(pr)}</b></span>
+        <span class="mute" style="font-size:13px">${Math.round(pr / p.edits)} ₽ за эдит${disc0 ? ' · по прайсу ' + rub(p.list) + ', скидка ' + disc0 + '% по рангу' : ''}</span>
+        <button class="btn acc" data-buy="${esc(p.sku)}" style="height:48px;margin-top:4px">${d.pay_on ? 'Купить' : 'Оплата скоро'}</button></div>`; }).join('');
+    const f = d.founder, fc = $('#shopFounder');
+    fc.style.display = f.left > 0 ? 'flex' : 'none';
+    fc.innerHTML = `<span class="lbl" style="margin:0;color:var(--acc)">Статус «Продюсер»</span><div style="font-family:var(--display);font-weight:800;font-size:26px">${rub(f.price)}</div>
+      <span class="mute" style="font-size:13px">Осталось мест: ${f.left} из ${f.seats}. Эдиты не списываются: до 10 роликов в день и 200 в месяц. Приоритет в очереди, закрытый чат «Совет», скидка 30% на пакеты.</span>
+      <button class="btn dark" data-buy="founder" style="height:48px">${d.pay_on ? 'Стать Продюсером' : 'Оплата скоро'}</button>`;
+    $('#shopLegal').innerHTML = [['offer', 'Оферта'], ['refund', 'Возврат'], ['privacy', 'Конфиденциальность'], ['contacts', 'Контакты']].map(([k, t]) => `<a href="${esc(d.legal[k])}" target="_blank" rel="noopener" style="color:var(--acc)">${t}</a>`).join('');
+    const pend = pGet('le_pay'); if (pend) watchPay(pend);
+  }
+  async function buy(sku, btn) {
+    if (!shopD || !shopD.pay_on) return toast('Оплата подключается, скоро заработает');
+    const email = $('#shopEmail').value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('#shopEmail').focus(); return toast('Укажи email, на него придёт чек'); }
+    if (sku === 'founder') { const ok = await new Promise(r => { const t = 'Статус «Продюсер» за ' + rub(shopD.founder.price) + '. Продолжить?'; try { if (TG && TG.showConfirm) return TG.showConfirm(t, r); } catch (e) {} r(confirm(t)); }); if (!ok) return; }
+    pSet('le_email', email);
+    const old = btn.textContent; btn.disabled = true; btn.textContent = 'Создаём платёж…';
+    try {
+      const r = await post('api/pay', { sku, email }); ev('pay_open', sku); pSet('le_pay', r.id);
+      if (TG && TG.openLink) TG.openLink(r.url); else window.open(r.url, '_blank');
+      toast('Оплата открылась в браузере. После оплаты вернись сюда'); watchPay(r.id);
+    } catch (e) { toast(e.message); }
+    btn.disabled = false; btn.textContent = old;
+  }
+  function watchPay(pid) {
+    clearInterval(payWatch); let n = 0;
+    const tick = async () => {
+      if (++n > 225) { clearInterval(payWatch); return; }
+      try { const r = await api('api/pay/' + pid);
+        if (r.status === 'paid') { clearInterval(payWatch); pSet('le_pay', ''); toast('Оплата прошла, эдиты на балансе'); try { TG.HapticFeedback.notificationOccurred('success'); } catch (e) {} await loadMe(); if ($('[data-s="shop"]').classList.contains('on')) loadShop(); }
+        else if (r.status === 'canceled') { clearInterval(payWatch); pSet('le_pay', ''); toast('Платёж не прошёл'); }
+      } catch (e) {}
+    };
+    payWatch = setInterval(tick, 4000); tick();
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { const id = pGet('le_pay'); if (id) watchPay(id); } });
+  $('#shopPacks').onclick = e => { const b = e.target.closest('[data-buy]'); if (b) buy(b.dataset.buy, b); };
+  $('#shopFounder').onclick = e => { const b = e.target.closest('[data-buy]'); if (b) buy(b.dataset.buy, b); };
+  $('#promoGo').onclick = async () => { const code = $('#promoIn').value.trim(); if (!code) return toast('Введи код');
+    try { const r = await post('api/promo', { code }); $('#promoIn').value = ''; toast('Готово: ранг «' + r.rank_name + '» и +' + r.credits + ' эдитов'); await loadMe(); loadShop(); } catch (e) { toast(e.message); } };
+  async function loadFriends() {
+    try { const r = await api('api/refs'); $('#friendsCard').style.display = 'flex'; $('#friendsCnt').textContent = 'засчитано ' + r.counted + ' из ' + r.invited;
+      $('#friendsList').innerHTML = r.list.length ? r.list.map(f => `<div class="row" style="justify-content:space-between;gap:8px"><span>${esc(f.name)}${f.username ? ' <span class="mute">@' + esc(f.username) + '</span>' : ''}</span><span class="mute" style="font-size:12px;white-space:nowrap">${f.counted ? '✓ засчитан' : 'ждём первый эдит'}</span></div>`).join('') : '<span class="mute">Пока никто не пришёл по твоей ссылке</span>'; } catch (e) {} }
+  $('#friendsGo').onclick = () => $('#startRefGo').click();
+  window.LE_onGo = sc => { if (sc === 'shop') loadShop(); if (sc === 'plans') loadFriends(); };
+
   function paintDaily() {
     const sw = $('#dailySw'); if (!sw || !me) return;
     const A_ = me.auto || {};
@@ -1614,7 +1704,8 @@ $('#render').onclick = () => renderEdit().catch(err => {
   const mountMsg = document.createElement('div');
   mountMsg.className = 'mute'; mountMsg.style.cssText = 'text-align:center;font-size:13px;min-height:18px';
   mountBtn.after(mountMsg);
-  const mountLabel = () => selKind !== 'cover' ? 'Смонтировать' : comboStatus() === 'ready' ? 'Оживить обложку' : 'Скоро · ' + curStyle().title + ' ' + curFmt().ratio;
+  const costTxt = n => (me && me.rank && me.rank.unlimited) ? '' : ' · ' + n + (n === 1 ? ' эдит' : ' эдита');
+  const mountLabel = () => selKind !== 'cover' ? 'Смонтировать' + costTxt(1) : comboStatus() === 'ready' ? 'Оживить обложку' + costTxt(3) : 'Скоро · ' + curStyle().title + ' ' + curFmt().ratio;
   const isBusy = () => edits.some(e => e.status === 'queued' || e.status === 'rendering');
   function syncBusy() {      // пока монтируется ролик (эдит или обложка), новые заказывать нельзя
     const b = isBusy();
@@ -1648,7 +1739,8 @@ $('#render').onclick = () => renderEdit().catch(err => {
       mountMsg.textContent = selKind === 'cover' ? 'Оживляем обложку · 5–8 мин · видео придёт в бот' : 'Монтируем · 2–4 мин · видео придёт в бот';
       loadEdits(); loadMe().catch(() => {});
       setTimeout(() => toMain($('#liveEdits')), 300);
-    } catch (e) { mountMsg.style.color = '#ff6b6b'; mountMsg.textContent = e.message; }
+    } catch (e) { mountMsg.style.color = '#ff6b6b'; mountMsg.textContent = e.message;
+      if (/Пакеты|не хватает|закончились/.test(e.message)) { mountMsg.innerHTML = esc(e.message) + ' <u style="cursor:pointer" id="toShop">Открыть пакеты</u>'; $('#toShop').onclick = () => go('shop'); } }
     setTimeout(() => { mountBtn.disabled = false; mountBtn.style.opacity = 1; mountBtn.textContent = mountLabel(); loadEdits().catch(() => {}); }, 2500);
   };
   /* режим: эдит или анимация обложки */
@@ -1754,7 +1846,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
   $('#fmtRow').onclick = e => { const b = e.target.closest('[data-fm]'); if (!b) return; selFmt = b.dataset.fm; try { localStorage.setItem('le_cfmt', selFmt); } catch (err) {} paintCover(); };
   $('#styleRow').onclick = e => { const b = e.target.closest('[data-sty]'); if (!b) return; selStyle = b.dataset.sty; try { localStorage.setItem('le_cstyle2', selStyle); } catch (err) {} paintCover(); };
   $('#fieldsBox').oninput = e => { const i = e.target.closest('[data-f]'); if (i) { covVals[i.dataset.f] = i.value; paintPrev(); } };
-  $('#kindSeg').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; selKind = b.dataset.k; paintKind(); };
+  $('#kindSeg').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; if (b.dataset.k === 'cover' && me && me.rank && !me.rank.caps.anim) return toast('Анимации и караоке открываются с ранга Автор'); selKind = b.dataset.k; paintKind(); };
 
   /* шрифты */
   let fonts = [], selFont = 'inter';

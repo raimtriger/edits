@@ -22,14 +22,14 @@ import time
 import uuid
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile, Request
+from fastapi import Body, Depends, FastAPI, File, Form, Header, HTTPException, UploadFile, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
 from .engine import align, render
 from .engine import cover_styles
-from . import ranks
+from . import ranks, billing, pay
 from .tg import Bot
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -61,8 +61,10 @@ FAKE_ASR = os.environ.get("EDITS_FAKE_ASR") == "1"  # тесты без моде
 MAX_MP3 = 20            # треков mp3 (и прочих сжатых) на пользователя, кроме основателя: сервер маленький
 MAX_WAV = 5             # wav тяжёлые, их меньше
 MONTH_CAP = 100         # роликов в месяц на аккаунт (кроме основателя): эдиты, анимации, караоке
-REF_NEED = 3            # приглашённый засчитывается после стольких готовых эдитов
-REF_MONTH_BONUS = 5     # не больше стольких бонусных эдитов за друзей в месяц
+REF_NEED = 1            # приглашённый засчитывается после стольких готовых эдитов
+REF_MIN_SEC = 8         # ...если ролик не короче стольких секунд
+REF_DAY_MAX = 10        # не больше стольких засчитанных друзей в сутки на одного пригласившего (защита от накрутки)
+LEGAL_URL = os.environ.get("LEGAL_URL", "https://raimtriger.github.io/edits/legal").rstrip("/")
 
 
 def month_start() -> float:
@@ -182,6 +184,9 @@ def q(sql: str, args=(), one=False):
     return (rows[0] if rows else None) if one else rows
 
 
+billing.init(q)
+
+
 def ev(uid, name: str, meta: str = ""):
     """метрика: событие в журнал (ошибки метрики не должны ломать работу)"""
     try:
@@ -204,20 +209,35 @@ def ref_stats(u) -> dict:
     return {"invited": inv, "counted": ok}
 
 
+def _notify_owners(text: str):
+    if not bot:
+        return
+    for oid in OWNER_IDS:
+        try:
+            bot.send_message(oid, text)
+        except Exception:
+            pass
+
+
 def user_rank(u) -> tuple[str, dict]:
-    """текущий ранг и статистика; повышение заработанного ранга сохраняем и сообщаем человеку"""
-    st = ranks.stats(q, u["id"])
-    key = ranks.effective(u, st, is_pro(u))
-    earned = ranks.earned_key(st)
-    if ranks.idx(earned) > ranks.idx(u["rank_earned"] or "newbie"):
-        q("UPDATE users SET rank_earned=? WHERE id=?", (earned, u["id"]))
-        q("INSERT INTO rank_log(ts,user_id,old,new,why) VALUES(?,?,?,?,?)", (time.time(), u["id"], u["rank_earned"] or "newbie", earned, "рост"))
-        if bot and not u["is_owner"]:
+    """текущий ранг и статистика; рост заработанного ранга сохраняем, начисляем бонусы и сообщаем человеку"""
+    res = billing.refresh(q, u["id"])
+    u2 = q("SELECT * FROM users WHERE id=?", (u["id"],), one=True) or u
+    key = ranks.effective(u2, res["st"], is_pro(u2))
+    if not u2["is_owner"]:
+        if bot and (res["reached"] or res["bonus"]):
+            top = res["reached"][-1] if res["reached"] else None
+            gift = sum(n for _, n in res["bonus"])
+            msg = (f"Новый ранг: {ranks.NAMES[top]} 🎉 " if top else "") + (f"Подарок: +{gift} эдитов на баланс. " if gift else "") + "Открой профиль, там видно, что ранг даёт."
             try:
-                bot.send_message(u["tg_id"], f"Новый ранг: {ranks.NAMES[earned]} 🎉 Открой профиль, там видно, что он даёт.")
+                bot.send_message(u2["tg_id"], msg)
             except Exception:
                 pass
-    return key, st
+        if res["producer_ready"] and ranks.idx(key) < ranks.idx("producer") and not q("SELECT 1 FROM events WHERE user_id=? AND name='producer_ready'", (u2["id"],), one=True):
+            ev(u2["id"], "producer_ready")
+            who = ("@" + u2["username"]) if u2["username"] else u2["name"]
+            _notify_owners(f"{who} выполнил условия Продюсера: покупки {res['st']['bought']} ₽, друзей {res['st']['invited']}. Проверь и выдай: /rank {who} producer")
+    return key, res["st"]
 
 
 def month_count(u, cat: str) -> int:
@@ -230,30 +250,50 @@ def month_count(u, cat: str) -> int:
     return n
 
 
+def _audio_hash(path: str) -> str:
+    import hashlib
+    try:
+        return hashlib.sha1(Path(path).read_bytes()[:3_000_000]).hexdigest()
+    except Exception:
+        return ""
+
+
 def check_referral(user_id: int):
-    """после готового эдита: если человек пришёл по приглашению и сделал REF_NEED эдитов, засчитываем его пригласившему"""
+    """После готового эдита: друг засчитывается пригласившему, если сделал настоящий ролик
+    (REF_NEED эдитов, не короче REF_MIN_SEC; один и тот же файл у разных друзей одного человека не считается)."""
     u = q("SELECT * FROM users WHERE id=?", (user_id,), one=True)
     if not u or not u["ref_by"] or u["ref_done"]:
         return
     n = q("SELECT COUNT(*) c FROM edits WHERE user_id=? AND status='done'", (user_id,), one=True)["c"]
     if n < REF_NEED:
         return
+    last = q("SELECT * FROM edits WHERE user_id=? AND status='done' ORDER BY created DESC LIMIT 1", (user_id,), one=True)
+    t = q("SELECT * FROM tracks WHERE id=?", (last["track_id"],), one=True) if last else None
+    if not t:
+        return
+    p = json.loads(last["params"])
+    fr = p.get("frag") or [t["frag_start"] or 0, t["frag_end"] or 0]
+    if (fr[1] - fr[0]) < REF_MIN_SEC and (t["duration"] or 0) < REF_MIN_SEC:
+        return
+    h = _audio_hash(t["audio"] or "")
+    if h and q("SELECT 1 FROM events e JOIN users x ON x.id=e.user_id WHERE e.name='ref_hash' AND e.meta=? AND x.ref_by=? AND x.id!=?",
+               (h, u["ref_by"], user_id), one=True):
+        return                                                                  # тот же файл уже засчитан от другого друга этого человека
+    if q("SELECT COUNT(*) c FROM events WHERE user_id=? AND name='ref_counted' AND ts>=?", (u["ref_by"], time.time() - 86400), one=True)["c"] >= REF_DAY_MAX:
+        return                                                                  # суточный потолок, засчитаем после следующего эдита
     inviter = q("SELECT * FROM users WHERE id=?", (u["ref_by"],), one=True)
     q("UPDATE users SET ref_done=1 WHERE id=?", (user_id,))
+    ev(user_id, "ref_hash", h)
     if not inviter:
         return
     ev(inviter["id"], "ref_counted", str(user_id))
-    got = q("SELECT COUNT(*) c FROM events WHERE user_id=? AND name='ref_bonus' AND ts>=?", (inviter["id"], month_start()), one=True)["c"]
-    bonus = got < REF_MONTH_BONUS and not (inviter["is_owner"] or is_pro(inviter))
-    if bonus:
-        q("UPDATE users SET free_left=free_left+1 WHERE id=?", (inviter["id"],))
-        ev(inviter["id"], "ref_bonus", str(user_id))
-    st = ref_stats(inviter)
+    cnt = ref_stats(inviter)["counted"]
     if bot:
         try:
-            bot.send_message(inviter["tg_id"], f"Твой друг {u['name']} сделал {REF_NEED} эдита. Засчитано приглашение №{st['counted']}" + (" и +1 бесплатный эдит тебе 🎁" if bonus else "."))
+            bot.send_message(inviter["tg_id"], f"Твой друг {u['name']} сделал эдит. Засчитано приглашение №{cnt}.")
         except Exception:
             pass
+    user_rank(inviter)                                                          # возможно, это открыло новый ранг
 
 
 def upsert_user(tg: dict) -> sqlite3.Row:
@@ -400,6 +440,37 @@ def _on_command(tg_user: dict, text: str):
                 bot.send_message(me_id, f"{row['name']}: выдан ранг {ranks.NAMES[key]}")
                 if key != "newbie":
                     bot.send_message(row["tg_id"], f"Тебе выдан ранг {ranks.NAMES[key]}. Открой профиль.")
+    elif cmd == "/credit" and arg:      # /credit @ник 10 — вручную добавить эдитов на баланс (минус — списать)
+        parts = arg.split()
+        who = parts[0]
+        try:
+            n = int(parts[1])
+        except (IndexError, ValueError):
+            bot.send_message(me_id, "Пример: /credit @ник 10")
+            return
+        row = q("SELECT * FROM users WHERE tg_id=?", (int(who),), one=True) if who.lstrip("-").isdigit() else q("SELECT * FROM users WHERE username=?", (who.lstrip("@").lower(),), one=True)
+        if not row:
+            bot.send_message(me_id, f"Не нашёл {who}")
+        else:
+            billing.credit(q, row["id"], n)
+            bot.send_message(me_id, f"{row['name']}: баланс {billing.balance(q, row['id'])} эдитов")
+            if n > 0:
+                bot.send_message(row["tg_id"], f"Тебе начислено {n} эдитов. Баланс: {billing.balance(q, row['id'])}.")
+    elif cmd == "/promo":        # /promo artist 10 [сколько_раз] [заметка] — код для участника МьюзАп
+        parts = arg.split()
+        try:
+            rk, cr = parts[0].lower(), int(parts[1])
+            uses = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 1
+            note = " ".join(parts[3:] if len(parts) > 2 and parts[2].isdigit() else parts[2:])
+            code = billing.promo_create(q, rk, cr, uses, note)
+            bot.send_message(me_id, f"Код: {code}\nДаёт ранг {ranks.NAMES[rk]} и {cr} эдитов, использований: {uses}.\nУчастник вводит его в профиле, в поле «Промокод».")
+        except Exception:
+            bot.send_message(me_id, "Пример: /promo artist 10 — код на ранг Артист и 10 эдитов. Для МьюзАп: artist 10, author 30, star 100. Третьим числом можно задать число использований.")
+    elif cmd == "/money":        # деньги: оплаты за 30 дней
+        since = time.time() - 30 * 86400
+        rows = q("SELECT sku, COUNT(*) n, SUM(amount) s FROM payments WHERE status IN ('paid','partial') AND paid_at>=? GROUP BY sku", (since,))
+        tot = sum(r["s"] or 0 for r in rows)
+        bot.send_message(me_id, "Оплаты за 30 дней:\n" + ("\n".join(f"{r['sku']}: {r['n']} шт., {r['s']} ₽" for r in rows) or "пока нет") + f"\nИтого: {tot} ₽ · Founder осталось мест: {billing.founder_left(q)}")
     elif cmd == "/stats":        # метрика: воронка за 7 дней
         since = time.time() - 7 * 86400
         rows = q("SELECT name, COUNT(*) n, COUNT(DISTINCT user_id) u FROM events WHERE ts>=? GROUP BY name ORDER BY n DESC", (since,))
@@ -415,7 +486,7 @@ def _on_command(tg_user: dict, text: str):
         rows = q("SELECT tg_id,name,username,is_owner,allowed,plan_until FROM users ORDER BY created")
         bot.send_message(me_id, "\n".join(f"{'👑' if r['is_owner'] else ('⭐' if is_pro(r) else ('✅' if r['allowed'] else '⛔'))} {r['name']} · " + (("@" + r["username"]) if r["username"] else str(r["tg_id"])) for r in rows) or "Пока никого")
     else:
-        bot.send_message(me_id, "Команды: /invite — личная ссылка, /grant @ник — выдать доступ, /revoke @ник — закрыть, /pro @ник [дней] — безлимит на 30 дней (до 20 роликов в день), /users — список (вместо @ника можно ID)")
+        bot.send_message(me_id, "Команды: /invite — личная ссылка, /grant @ник — выдать доступ, /revoke @ник — закрыть, /pro @ник [дней] — безлимит на 30 дней (до 20 роликов в день), /users — список, /rank @ник producer — выдать ранг, /credit @ник 10 — начислить эдиты, /promo artist 10 — промокод, /money — оплаты (вместо @ника можно ID)")
 
 
 if bot:
@@ -470,19 +541,36 @@ def edit_json(e: sqlite3.Row) -> dict:
 
 @app.get("/api/me")
 def me(u=Depends(current_user)):
-    return {"name": u["name"], "owner": bool(u["is_owner"]), "free_left": u["free_left"], "pro_until": u["plan_until"] if is_pro(u) else None, "pro_daily": PRO_DAILY, "daily": bool(u["daily"]), "auto": auto_cfg(u),
+    return {"name": u["name"], "owner": bool(u["is_owner"]), "free_left": u["free_left"], "balance": u["free_left"], "pro_until": u["plan_until"] if is_pro(u) else None, "pro_daily": PRO_DAILY, "daily": bool(u["daily"]), "auto": auto_cfg(u),
             "rank": rank_json(u),
             "month_used": month_used(u), "month_cap": None if u["is_owner"] else MONTH_CAP,
             "ref": {"link": (f"https://t.me/{bot.username()}?start=ref_{ref_code_of(u)}" if bot else ""), **ref_stats(u), "need": REF_NEED},
             "queue": {"now": q("SELECT COUNT(*) c FROM edits WHERE status='rendering'", one=True)["c"], "waiting": q("SELECT COUNT(*) c FROM edits WHERE status='queued'", one=True)["c"]}}
 
 
+def day_used(u) -> int:
+    day0 = datetime.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    return q("SELECT COUNT(*) c FROM edits WHERE user_id=? AND created>=? AND status!='error'", (u["id"], day0), one=True)["c"]
+
+
+def day_cap_of(key: str, u) -> int | None:
+    if key == "founder":
+        return None
+    if is_pro(u) and key not in ranks.UNLIMITED:
+        return PRO_DAILY
+    return ranks.DAY_CAP.get(key, ranks.DAY_CAP_DEFAULT)
+
+
 def rank_json(u) -> dict:
     key, st = user_rank(u)
     cp = ranks.CAPS[key]
-    return {"key": key, "name": ranks.NAMES[key], "caps": {k: cp[k] for k in ("edits", "anim", "karaoke", "fonts", "presets", "no_wm")},
-            "used": {"edit": month_count(u, "edit"), "anim": month_count(u, "anim"), "karaoke": month_count(u, "karaoke")},
-            "tracks": ranks.TRACKS.get(key), "progress": ranks.progress(key, st), "month_total": ranks.MONTH_CAP.get(key, MONTH_CAP)}
+    caps = {k: cp[k] for k in ("anim", "fonts", "auto", "presets")}
+    caps["no_wm"] = bool(cp["no_wm"] or st["bought"] > 0 or is_pro(u))
+    return {"key": key, "name": ranks.NAMES[key], "caps": caps, "discount": ranks.DISCOUNT.get(key, 0),
+            "unlimited": key in ranks.UNLIMITED or is_pro(u), "bought": st["bought"], "invited": st["invited"],
+            "tracks": ranks.TRACKS.get(key), "progress": ranks.progress(key, st),
+            "month_total": None if key == "founder" else ranks.MONTH_CAP.get(key, MONTH_CAP),
+            "day_cap": day_cap_of(key, u), "day_used": day_used(u), "costs": billing.COST}
 
 
 def month_used(u) -> int:
@@ -499,6 +587,140 @@ def api_ev(body: EvIn, u=Depends(current_user)):
     if body.name in ("app_open", "start_go", "upload_open", "tap_open", "tap_start", "tap_done", "studio_open", "lip_open", "profile_open", "invite_copy"):
         ev(u["id"], body.name, body.meta)
     return {"ok": True}
+
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+class PayIn(BaseModel):
+    sku: str
+    email: str
+
+
+class PromoIn(BaseModel):
+    code: str
+
+
+@app.get("/api/shop")
+def api_shop(u=Depends(current_user)):
+    key, st = ("founder", {"bought": 0}) if u["is_owner"] else user_rank(u)
+    return {**billing.shop(q, key), "rank": key, "balance": billing.balance(q, u["id"]), "bought": st["bought"],
+            "pay_on": pay.configured(), "legal": {"offer": LEGAL_URL + "/oferta.html", "refund": LEGAL_URL + "/refund.html",
+                                                  "privacy": LEGAL_URL + "/privacy.html", "contacts": LEGAL_URL + "/contacts.html"}}
+
+
+@app.post("/api/pay")
+def api_pay(body: PayIn, u=Depends(current_user)):
+    if not pay.configured():
+        raise HTTPException(503, "Оплата ещё не подключена")
+    email = body.email.strip()[:120]
+    if not EMAIL_RE.match(email):
+        raise HTTPException(400, "Укажи email, на него придёт чек")
+    if q("SELECT COUNT(*) c FROM payments WHERE user_id=? AND status='pending' AND created>=?", (u["id"], time.time() - 600), one=True)["c"] >= 5:
+        raise HTTPException(429, "Слишком много попыток оплаты, подожди несколько минут")
+    key = "founder" if u["is_owner"] else user_rank(u)[0]
+    try:
+        p = billing.new_payment(q, u["id"], body.sku, key, email)
+    except ValueError as ex:
+        raise HTTPException(400, str(ex))
+    back = os.environ.get("YK_RETURN_URL") or (f"https://t.me/{bot.username()}" if bot else WEBAPP_URL or "https://t.me")
+    try:
+        yk = pay.create_payment(p["id"], p["amount"], p["title"], email, back)
+        url = yk["confirmation"]["confirmation_url"]
+    except Exception:
+        log.exception("yookassa create")
+        billing.cancel_payment(q, p["id"])
+        raise HTTPException(502, "ЮKassa сейчас не отвечает, попробуй чуть позже")
+    q("UPDATE payments SET yk_id=? WHERE id=?", (yk["id"], p["id"]))
+    ev(u["id"], "pay_start", body.sku)
+    return {"id": p["id"], "url": url, "amount": p["amount"]}
+
+
+def _after_paid(res: dict):
+    """платёж зачислен: сообщаем человеку и владельцу, пересчитываем ранг"""
+    if not res.get("ok") or res.get("already"):
+        return
+    u = q("SELECT * FROM users WHERE id=?", (res["user_id"],), one=True)
+    if not u:
+        return
+    ev(u["id"], "pay_done", res["sku"])
+    p = billing.sku_info(res["sku"])
+    if bot:
+        txt = "Оплата прошла. Ты теперь Продюсер 👑 Открой профиль." if res["sku"] == "founder" else f"Оплата прошла: +{res['edits']} эдитов. Баланс: {billing.balance(q, u['id'])}."
+        try:
+            bot.send_message(u["tg_id"], txt)
+        except Exception:
+            pass
+    who = ("@" + u["username"]) if u["username"] else u["name"]
+    _notify_owners(f"💰 {who}: {p['title']}")
+    user_rank(u)
+
+
+def _sync_payment(row) -> dict:
+    """сверить платёж с ЮKassa (нельзя верить телефону или внешнему вызову на слово)"""
+    if row["status"] != "pending" or not row["yk_id"] or not pay.configured():
+        return {"status": row["status"]}
+    yk = pay.get_payment(row["yk_id"])
+    if (yk.get("metadata") or {}).get("pid") != row["id"]:
+        return {"status": row["status"]}
+    if yk.get("status") == "succeeded" and abs(float(yk["amount"]["value"]) - float(row["amount"])) < 0.5:
+        _after_paid(billing.apply_paid(q, row["id"], yk["id"]))
+        return {"status": "paid"}
+    if yk.get("status") == "canceled":
+        billing.cancel_payment(q, row["id"])
+        return {"status": "canceled"}
+    return {"status": "pending"}
+
+
+@app.get("/api/pay/{pid}")
+def api_pay_check(pid: str, u=Depends(current_user)):
+    row = q("SELECT * FROM payments WHERE id=? AND user_id=?", (pid, u["id"]), one=True)
+    if not row:
+        raise HTTPException(404)
+    out = _sync_payment(row)
+    return {**out, "balance": billing.balance(q, u["id"])}
+
+
+@app.post("/api/yk/hook")
+def yk_hook(data: dict = Body(default={})):
+    """Уведомления ЮKassa. Подписи у них нет, поэтому событие только подсказка: статус всегда перепроверяем запросом в ЮKassa."""
+    kind = data.get("event", "")
+    obj = data.get("object") or {}
+    if not pay.configured() or not obj.get("id"):
+        return {"ok": True}
+    if kind in ("payment.succeeded", "payment.canceled"):
+        row = q("SELECT * FROM payments WHERE yk_id=?", (obj["id"],), one=True)
+        if row:
+            _sync_payment(row)
+    elif kind == "refund.succeeded":
+        rf = pay.get_refund(obj["id"])
+        row = q("SELECT * FROM payments WHERE yk_id=?", (rf.get("payment_id"),), one=True)
+        if row and rf.get("status") == "succeeded":
+            if q("SELECT 1 FROM events WHERE name='refund_done' AND meta=?", (rf["id"],), one=True):
+                return {"ok": True}                    # этот возврат уже учтён
+            ev(row["user_id"], "refund_done", rf["id"])
+            r = billing.apply_refund(q, row["id"], float(rf["amount"]["value"]))
+            who = q("SELECT * FROM users WHERE id=?", (row["user_id"],), one=True)
+            _notify_owners(f"↩️ Возврат {rf['amount']['value']} ₽: {who['name'] if who else row['user_id']}")
+            if who:
+                user_rank(who)
+    return {"ok": True}
+
+
+@app.post("/api/promo")
+def api_promo(body: PromoIn, u=Depends(current_user)):
+    r = billing.promo_redeem(q, u["id"], body.code)
+    if not r["ok"]:
+        raise HTTPException(400, r["why"])
+    ev(u["id"], "promo", body.code.strip().upper())
+    user_rank(u)
+    return {**r, "balance": billing.balance(q, u["id"]), "rank_name": ranks.NAMES[r["rank"]]}
+
+
+@app.get("/api/refs")
+def api_refs(u=Depends(current_user)):
+    return {"link": (f"https://t.me/{bot.username()}?start=ref_{ref_code_of(u)}" if bot else ""), **ref_stats(u),
+            "list": billing.invited_list(q, u["id"])}
 
 
 AUTO_DEFAULT = {"on": False, "time": "10:00", "days": [0, 1, 2, 3, 4, 5, 6], "tracks": [], "style": "last"}
@@ -1032,35 +1254,30 @@ def make_edit(body: EditIn, u=Depends(current_user)):
                         "fields": cover_styles.clean_fields(body.style, raw, t["title"], t["artist"] or "")}
     if q("SELECT 1 FROM edits WHERE user_id=? AND status IN ('queued','rendering')", (u["id"],), one=True):     # пока монтируется один ролик, второй не принимаем — для всех, включая владельца
         raise HTTPException(429, "один ролик уже монтируется — дождись его, видео придёт в бот")
-    rk = "founder" if u["is_owner"] else user_rank(u)[0]
+    rk, ust = ("founder", {"bought": 0}) if u["is_owner"] else user_rank(u)
     cat = "edit" if body.kind != "cover" else ("karaoke" if body.style == "premiere_karaoke" else "anim")
+    cost = 0
     if not u["is_owner"]:
         cap_total = ranks.MONTH_CAP.get(rk, MONTH_CAP)
         if month_used(u) >= cap_total:
             raise HTTPException(429, f"в этом месяце уже {cap_total} роликов, это потолок аккаунта. С первого числа счётчик обнулится")
         if q("SELECT COUNT(*) c FROM edits WHERE status IN ('queued','rendering')", one=True)["c"] >= QUEUE_MAX:
             raise HTTPException(503, "сейчас много заявок — попробуй через несколько минут")
-        if is_pro(u):
-            day0 = datetime.datetime.now().replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
-            if q("SELECT COUNT(*) c FROM edits WHERE user_id=? AND created>=? AND status!='error'", (u["id"], day0), one=True)["c"] >= PRO_DAILY:
-                raise HTTPException(429, f"на сегодня лимит {PRO_DAILY} роликов, завтра снова")
-        elif rk == "newbie":
-            if cat != "edit":
-                raise HTTPException(403, "анимации и караоке открываются с ранга Артист")
-            if u["free_left"] <= 0:
-                raise HTTPException(402, "бесплатные эдиты закончились")
-            q("UPDATE users SET free_left=free_left-1 WHERE id=?", (u["id"],))
-        else:
-            lim = ranks.CAPS[rk][{"edit": "edits", "anim": "anim", "karaoke": "karaoke"}[cat]]
-            if lim is not None and month_count(u, cat) >= lim:
-                what = {"edit": "эдитов", "anim": "анимаций", "karaoke": "караоке-видео"}[cat]
-                raise HTTPException(429, f"лимит {what} на этот месяц ({lim}) выбран. Он обнулится с первого числа, а выше ранг даст больше")
+        dcap = day_cap_of(rk, u)
+        if dcap is not None and day_used(u) >= dcap:
+            raise HTTPException(429, f"на сегодня лимит {dcap} роликов, завтра снова")
+        if cat != "edit" and not (is_pro(u) or ranks.CAPS[rk]["anim"]):
+            raise HTTPException(403, "анимации и караоке открываются с ранга Автор")
+        cost = 0 if (is_pro(u) or rk in ranks.UNLIMITED) else billing.COST[cat]
+        if cost and not billing.spend(q, u["id"], cost):
+            have = billing.balance(q, u["id"])
+            raise HTTPException(402, f"не хватает эдитов: нужно {cost}, на балансе {have}. Пополни баланс в разделе «Пакеты»")
     eid = uuid.uuid4().hex
     font = body.font if (body.font in FONTS or user_font(u["id"], body.font)) else "inter"
     params = {"mode": "line", "bw": body.bw, "anim": body.anim if body.anim in ("fade", "pop", "rise", "blur", "spread", "drop", "glitch", "slide", "type", "letters", "stretch", "wipe", "flash", "smooth", "pulse", "alarm", "zoomin", "wobble", "mix") else "blur",
               "invert": bool(body.invert), "grade": "cyan" if body.grade == "cyan" else "", "case": body.case if body.case in ("upper", "lower") else "",
               "color": body.color if re.fullmatch(r"[0-9A-Fa-f]{6}", body.color or "") else "FFFFFF",
-              "footage": body.footage, "clips": [c for c in body.clips if c in clip_index()][:30], "font": font, "watermark": not (u["is_owner"] or is_pro(u) or ranks.CAPS[rk]["no_wm"]),
+              "footage": body.footage, "clips": [c for c in body.clips if c in clip_index()][:30], "font": font, "watermark": not (u["is_owner"] or is_pro(u) or ranks.CAPS[rk]["no_wm"] or ust["bought"] > 0), "cost": cost,
               "kind": "cover" if body.kind == "cover" else "edit", "caption": body.caption.strip().upper()[:24],
               **({"frag": frag} if frag else {}), **cover_params}
     q("INSERT INTO edits(id,user_id,track_id,params,status,created) VALUES(?,?,?,?,?,?)",
@@ -1141,9 +1358,12 @@ KEEP_VIDEO_DAYS = 3     # готовые видео уже в боте — фа�
 def fail_edit(e: sqlite3.Row, msg: str):
     """Ошибка монтажа: помечаем заявку и возвращаем списанный бесплатный эдит."""
     q("UPDATE edits SET status='error', error=? WHERE id=?", (msg[:300], e["id"]))
-    ou = q("SELECT * FROM users WHERE id=?", (e["user_id"],), one=True)
-    if ou and not is_pro(ou):
-        q("UPDATE users SET free_left=free_left+1 WHERE id=? AND is_owner=0", (e["user_id"],))
+    try:
+        cost = int(json.loads(e["params"]).get("cost", 0))
+    except Exception:
+        cost = 0
+    if cost:
+        billing.credit(q, e["user_id"], cost)
 
 
 def tg_of(user_id: int) -> int | None:
@@ -1355,7 +1575,7 @@ def worker():
                     log.exception("track %s", t["id"])
                     q("UPDATE tracks SET status='error', error=? WHERE id=?", (str(ex)[:300], t["id"]))
                 continue
-            e = q("SELECT * FROM edits WHERE status='queued' ORDER BY created LIMIT 1", one=True)
+            e = q("SELECT e.* FROM edits e JOIN users u ON u.id=e.user_id WHERE e.status='queued' ORDER BY (u.rank_paid='producer') DESC, e.created LIMIT 1", one=True)
             if e:
                 try:
                     process_edit(e)
@@ -1373,12 +1593,31 @@ def daily_tick():
     today = now.strftime("%Y-%m-%d")
     for u in q("SELECT * FROM users WHERE daily=1 AND (allowed=1 OR is_owner=1) AND (daily_last IS NULL OR daily_last!=?)", (today,)):
         cfg = auto_cfg(u)
-        if now.weekday() not in cfg["days"] or now.strftime("%H:%M") < cfg["time"]:
+        try:
+            hh, mm = cfg["time"].split(":")
+            start_min = int(hh) * 60 + int(mm) + (u["id"] * 7) % 45       # у каждого свой сдвиг до 45 минут, чтобы рендеры не вставали разом
+        except Exception:
+            start_min = 600
+        if now.weekday() not in cfg["days"] or now.hour * 60 + now.minute < start_min:
             continue                                                    # не тот день или ещё рано
         if q("SELECT 1 FROM edits WHERE user_id=? AND status IN ('queued','rendering')", (u["id"],), one=True):
             continue                                                    # дождёмся, пока закончится текущий
         if not u["is_owner"] and not is_pro(u) and ranks.idx(user_rank(u)[0]) < ranks.idx("star"):
             q("UPDATE users SET daily_last=? WHERE id=?", (today, u["id"]))      # ежедневный эдит с ранга Звезда
+            continue
+        rk_auto = "founder" if u["is_owner"] else user_rank(u)[0]
+        cost = 0 if (u["is_owner"] or is_pro(u) or rk_auto in ranks.UNLIMITED) else billing.COST["edit"]
+        if not u["is_owner"] and month_used(u) >= ranks.MONTH_CAP.get(rk_auto, MONTH_CAP):
+            q("UPDATE users SET daily_last=? WHERE id=?", (today, u["id"]))
+            continue
+        if cost and not billing.spend(q, u["id"], cost):                 # авто-режим не уходит в минус: нет эдитов — пауза
+            q("UPDATE users SET daily_last=? WHERE id=?", (today, u["id"]))
+            if bot and not q("SELECT 1 FROM events WHERE user_id=? AND name='auto_paused' AND ts>=?", (u["id"], time.time() - 6 * 86400), one=True):
+                ev(u["id"], "auto_paused")
+                try:
+                    bot.send_message(u["tg_id"], "Авто-режим на паузе: на балансе нет эдитов. Пополни в разделе «Пакеты», и он поедет дальше.")
+                except Exception:
+                    pass
             continue
         # трек, на который эдитов меньше всего (чтобы по кругу шли разные), среди готовых
         sel = cfg["tracks"]
@@ -1386,6 +1625,7 @@ def daily_tick():
         t = q(f"""SELECT t.* FROM tracks t WHERE t.user_id=? AND t.status='ready' AND COALESCE(t.lines,'') NOT LIKE '%"fb": true%' {"AND t.id IN (" + marks + ")" if sel else ""}
                  ORDER BY (SELECT COUNT(*) FROM edits e WHERE e.track_id=t.id), t.created DESC LIMIT 1""", (u["id"], *sel), one=True)
         if not t:
+            billing.credit(q, u["id"], cost)
             continue
         last = q("SELECT params FROM edits WHERE user_id=? AND status='done' AND params LIKE '%\"kind\": \"edit\"%' ORDER BY created DESC LIMIT 1", (u["id"],), one=True)
         lp = json.loads(last["params"]) if last else {}
@@ -1395,6 +1635,7 @@ def daily_tick():
         else:
             params = {"mode": "line", "bw": random.random() < 0.2, "footage": "mix",
                       "font": lp.get("font") or "inter", "watermark": False, "kind": "edit", "caption": "", "daily": True}
+        params["cost"] = cost
         q("INSERT INTO edits(id,user_id,track_id,params,status,created) VALUES(?,?,?,?,?,?)",
           (uuid.uuid4().hex, u["id"], t["id"], json.dumps(params), "queued", time.time()))
         q("UPDATE users SET daily_last=? WHERE id=?", (today, u["id"]))
