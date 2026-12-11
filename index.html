@@ -1800,7 +1800,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
   /* примеры: реальные рендеры (без звука, ~8 с), чтобы человек видел, что получит. Обложка и текст в примере — демонстрационные */
   const COVER_PV = {
     premiere_classic: { '9x16': 'previews/classic_9x16.mp4', '16x9': 'previews/classic_16x9.mp4' },
-    premiere_side: { '9x16': 'previews/side_9x16.mp4', '16x9': 'previews/side_16x9.mp4' },
+    premiere_side: { '9x16': 'previews/side_9x16.mp4' },
     premiere_plakat: { '9x16': 'previews/plakat_9x16.mp4', '16x9': 'previews/plakat_16x9.mp4' },
     coin: { '9x16': 'previews/coin_9x16.mp4', '16x9': 'previews/coin_16x9.mp4' },
     premiere_karaoke: { '9x16': 'previews/kar_9x16.mp4', '16x9': 'previews/kar_16x9.mp4' },
@@ -1810,7 +1810,8 @@ $('#render').onclick = () => renderEdit().catch(err => {
   let covReg = COVER_FALLBACK, selStyle = COVER_FALLBACK.default.style, selFmt = COVER_FALLBACK.default.format;
   try { selStyle = localStorage.getItem('le_cstyle2') || selStyle; selFmt = localStorage.getItem('le_cfmt') || selFmt; } catch (e) {}
   const covVals = {};                                   // что пользователь уже набрал — не теряется при смене стиля
-  const curStyle = () => covReg.styles.find(x => x.id === selStyle) || covReg.styles[0];
+  const stylesFor = () => { const f = curFmt().id, l = covReg.styles.filter(x => (x.formats || {})[f] !== undefined); return l.length ? l : covReg.styles; };
+  const curStyle = () => stylesFor().find(x => x.id === selStyle) || stylesFor()[0];
   const curFmt = () => covReg.formats.find(x => x.id === selFmt) || covReg.formats[0];
   const fmtById = id => covReg.formats.find(x => x.id === id) || covReg.formats[0];
   const statusOf = (st, fid) => (st.formats || {})[fid] === 'ready' ? 'ready' : 'soon';
@@ -1869,7 +1870,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     $('#fmtHint').textContent = fm.hint || '';
     const r = fm.w / fm.h, thf = r >= 1 ? `width:100%;aspect-ratio:${fm.w}/${fm.h}` : `height:100%;aspect-ratio:${fm.w}/${fm.h}`;
     const cv = tr && tr.cover_url ? `url('${A(tr.cover_url)}')` : 'linear-gradient(135deg,#3b3b8f,#c0527a)';
-    $('#styleRow').innerHTML = covReg.styles.map(x => {
+    $('#styleRow').innerHTML = stylesFor().map(x => {
       const ok = statusOf(x, fm.id) === 'ready';
       return `<button class="sty ${x.id === st.id ? 'on' : ''}" data-sty="${esc(x.id)}"><div class="th"><div class="thf" style="${thf};--cv:${cv};${pvSrc(x.id, fm.id, x.preview) ? '' : 'opacity:' + (ok ? 1 : .55)}">${pvSrc(x.id, fm.id, x.preview) ? pvVideo(pvSrc(x.id, fm.id, x.preview)) : ''}</div></div>
         <div><b>${esc(x.title)}</b><div class="tag">${esc(x.tag || '')}</div></div><span class="bdg ${ok ? 'ok' : ''}">${ok ? 'готово' : 'скоро'}</span></button>`;

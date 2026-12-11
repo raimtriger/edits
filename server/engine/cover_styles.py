@@ -51,7 +51,7 @@ STYLES = [
     {"id": "premiere_side", "title": "Рядом", "tag": "Премьера",
      "desc": "Как Классика, но обложка слева, а надпись, название и артист справа. Читается крупнее и не прячется под кнопками Reels.",
      "fields": ["caption", "title", "artist"], "needs_lines": False, "preview": None,
-     "formats": {"9x16": "ready", "16x9": "ready", "1x1": "soon"}},
+     "formats": {"9x16": "ready", "1x1": "soon"}},
     {"id": "premiere_plakat", "title": "Плакат", "tag": "Премьера",
      "desc": "Название огромными буквами стопкой, средняя строка цветом обложки. Обложка поднимается снизу, всё пульсирует в бит. Для 16:9 название слева, обложка справа.",
      "fields": ["caption", "title", "artist"], "needs_lines": False, "preview": None,
