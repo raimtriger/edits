@@ -1297,7 +1297,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     const f = d.founder, fc = $('#shopFounder');
     fc.style.display = f.left > 0 ? 'flex' : 'none';
     fc.innerHTML = `<span class="lbl" style="margin:0;color:var(--acc)">Статус «Продюсер»</span><div style="font-family:var(--display);font-weight:800;font-size:26px">${rub(f.price)}</div>
-      <span class="mute" style="font-size:13px">Осталось мест: ${f.left} из ${f.seats}. Эдиты не списываются: до 10 роликов в день и 200 в месяц. Приоритет в очереди, закрытый чат «Совет», скидка 30% на пакеты.</span>
+      <span class="mute" style="font-size:13px">Осталось мест: ${f.left} из ${f.seats}. Эдиты не списываются: до 10 роликов в день и 200 в месяц (анимация и караоке считаются за 2). Приоритет в очереди, закрытый чат «Совет», скидка 30% на пакеты.</span>
       <button class="btn dark" data-buy="founder" style="height:48px">${d.pay_on ? 'Стать Продюсером' : 'Оплата скоро'}</button>`;
     $('#shopLegal').innerHTML = [['offer', 'Оферта'], ['refund', 'Возврат'], ['privacy', 'Конфиденциальность'], ['contacts', 'Контакты']].map(([k, t]) => `<a href="${esc(d.legal[k])}" target="_blank" rel="noopener" style="color:var(--acc)">${t}</a>`).join('');
     const pend = pGet('le_pay'); if (pend) watchPay(pend);
