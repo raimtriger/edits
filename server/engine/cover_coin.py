@@ -107,61 +107,39 @@ def _smooth(x):
 
 
 def _make_metal_back(card_rgb, mask, pad, CP):
-    """Обратная сторона: обложка выбита на матовом металле. Возвращает shade(psi, rx) -> CP×CP×4.
-    card_rgb — обложка CARD×CARD (0..1), уже НЕ зеркальная; psi — угол поворота стороны к зрителю (град)."""
+    """Обратная сторона: ровный полированный металл, по нему при повороте бегут мягкие диагональные блики.
+    shade(psi, rx) -> CP×CP×4; psi — угол стороны к зрителю (град)."""
     CARD = card_rgb.shape[0]
-    lum = card_rgb @ np.float32([0.299, 0.587, 0.114])
-    lum = cv2.GaussianBlur(lum, (0, 0), 2.2)
-    # рельеф: светлое — выше; фаска по краю — из расстояния до границы
-    dist = cv2.distanceTransform((mask[..., 0] > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
-    bev = np.clip(dist / 11.0, 0, 1)
-    height = cv2.GaussianBlur(mask[..., 0], (0, 0), 9.0) * 7.0
-    gx = cv2.Sobel(height, cv2.CV_32F, 1, 0, ksize=3) / 8.0
-    gy = cv2.Sobel(height, cv2.CV_32F, 0, 1, ksize=3) / 8.0
-    k = 1.0
-    nx, ny, nz = -gx * k, -gy * k, np.ones_like(gx)
-    ln = np.sqrt(nx * nx + ny * ny + nz * nz)
-    nx, ny, nz = nx / ln, ny / ln, nz / ln
-    # альбедо: серебро + 40% цвета обложки, яркость обложки лепит рисунок
-    silver = np.float32([0.80, 0.82, 0.86])
-    cm = card_rgb / (lum[..., None] + 0.08)
-    cm = cv2.GaussianBlur(np.clip(cm, 0, 2.2), (0, 0), 6)
-    cm = cm / (cm.max(2, keepdims=True) + 1e-6)
-    alb = silver * np.ones((CARD, CARD, 1), np.float32)
-        # сатиновая «шлифовка» поперёк
+    yy, xx = np.mgrid[0:CARD, 0:CARD].astype(np.float32)
+    u, v = xx / CARD * 2 - 1, yy / CARD * 2 - 1
+    th = math.radians(32)
+    D = u * math.cos(th) - v * math.sin(th)              # координата поперёк диагональных бликов (снизу-слева вверх-вправо)
+    # очень мелкая шлифовка: еле заметное зерно, не полосы
     rs = np.random.default_rng(3)
-    br = rs.standard_normal((CARD, CARD)).astype(np.float32)
-    br = cv2.GaussianBlur(br, (0, 0), sigmaX=70, sigmaY=2.5)
-    br /= (br.std() + 1e-6)
+    gr = rs.standard_normal((CARD, CARD)).astype(np.float32)
+    gr = cv2.GaussianBlur(gr, (0, 0), sigmaX=9, sigmaY=0.5)
+    gr /= (gr.std() + 1e-6)
+    dist = cv2.distanceTransform((mask[..., 0] > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
+    rim = np.exp(-dist / 2.2) * 0.16
+    silver = np.float32([0.80, 0.82, 0.86])
     full = np.zeros((CP, CP, 4), np.float32)
 
+    def band(d, c, w):
+        return np.exp(-((d - c) / w) ** 2)
+
     def shade(psi, rx):
-        a, b = math.radians(psi), math.radians(rx)
-        ca, sa, cb, sb = math.cos(a), math.sin(a), math.cos(b), math.sin(b)
-        # n -> Rx(b) · Ry(a) · n
-        x1 = ca * nx + sa * nz
-        y1 = ny
-        z1 = -sa * nx + ca * nz
-        x2 = x1
-        y2 = cb * y1 - sb * z1
-        z2 = sb * y1 + cb * z1
-        # отражение взгляда V=(0,0,1): R = 2 z n - V
-        Rx = 2 * z2 * x2 + 0.011 * br
-        Ry = 2 * z2 * y2 + 0.004 * br
-        Rz = 2 * z2 * z2 - 1
-        up = Ry * -1.0                                   # +вверх на экране
-        # студийное окружение: мягкий верхний свет, боксы по бокам, тёмный горизонт
-        env = 0.10 + 0.34 * _smooth(0.5 + 0.5 * up) * _smooth(0.4 + Rz * 1.2)
-        key = _smooth((1.0 - np.abs(Rx + 0.45)) / 0.8) * _smooth((1.4 - np.abs(up - 0.3)) / 1.0)
-        rim = _smooth((0.55 - np.abs(Rx - 0.85)) / 0.45) * _smooth((1.2 - np.abs(up)) / 0.8)
-        strip = _smooth((0.12 - np.abs(Rx + 0.05 + 0.1 * up)) / 0.1) * 0.35
-        env = 0.12 + 0.22 * env + 0.75 * key + 0.55 * rim + strip
-        env *= 0.45 + 0.55 * _smooth(0.5 + Rz * 2.0)     # скользящие отражения темнеют, но не в ноль
-        out = alb * env[..., None]
-        out += 0.06 * np.clip(env, 0, 1.6)[..., None]
-        sp = np.exp(-((Rx + 0.4) ** 2 + (up - 0.5) ** 2) / 0.03) * 0.35    # точечный блик
-        out += sp[..., None] * np.float32([1.0, 0.98, 0.95])
-        full[pad:pad + CARD, pad:pad + CARD, :3] = np.clip(out, 0, 1.5) * mask
+        p = math.sin(math.radians(psi)) * 1.9 + 0.012 * rx          # поворот двигает блики по пластине
+        base = 0.60 + 0.07 * D - 0.05 * (1 - math.cos(math.radians(psi)))
+        L = (base
+             + 0.55 * band(D, p - 0.15, 0.11)
+             + 0.22 * band(D, p - 0.15, 0.38)
+             + 0.30 * band(D, p + 0.50, 0.07)
+             + 0.10 * band(D, p + 0.50, 0.30)
+             - 0.16 * band(D, p - 0.62, 0.17)
+             - 0.10 * band(D, p + 1.05, 0.25))
+        L = L * (1 + 0.018 * gr) + rim
+        out = np.clip(L, 0.12, 1.25)[..., None] * silver
+        full[pad:pad + CARD, pad:pad + CARD, :3] = out * mask
         full[pad:pad + CARD, pad:pad + CARD, 3:] = mask
         return full
 
