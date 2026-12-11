@@ -573,8 +573,12 @@ def rank_json(u) -> dict:
             "day_cap": day_cap_of(key, u), "day_used": day_used(u), "costs": billing.COST}
 
 
+ANIM_WEIGHT = 2        # анимация и караоке считаются в месячном потолке за 2 ролика: рендер в 5-7 раз тяжелее эдита
+
+
 def month_used(u) -> int:
-    return q("SELECT COUNT(*) c FROM edits WHERE user_id=? AND created>=? AND status!='error'", (u["id"], month_start()), one=True)["c"]
+    return q("SELECT COALESCE(SUM(CASE WHEN params LIKE '%\"kind\": \"cover\"%' THEN ? ELSE 1 END),0) c FROM edits "
+             "WHERE user_id=? AND created>=? AND status!='error'", (ANIM_WEIGHT, u["id"], month_start()), one=True)["c"]
 
 
 class EvIn(BaseModel):
@@ -1261,8 +1265,8 @@ def make_edit(body: EditIn, u=Depends(current_user)):
     cost = 0
     if not u["is_owner"]:
         cap_total = ranks.MONTH_CAP.get(rk, MONTH_CAP)
-        if month_used(u) >= cap_total:
-            raise HTTPException(429, f"в этом месяце уже {cap_total} роликов, это потолок аккаунта. С первого числа счётчик обнулится")
+        if month_used(u) + (ANIM_WEIGHT if cat != "edit" else 1) > cap_total:
+            raise HTTPException(429, f"в этом месяце лимит исчерпан: {cap_total} (анимация и караоке считаются за {ANIM_WEIGHT}). С первого числа счётчик обнулится")
         if q("SELECT COUNT(*) c FROM edits WHERE status IN ('queued','rendering')", one=True)["c"] >= QUEUE_MAX:
             raise HTTPException(503, "сейчас много заявок — попробуй через несколько минут")
         dcap = day_cap_of(rk, u)
