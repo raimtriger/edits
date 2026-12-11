@@ -72,7 +72,9 @@ main{flex:1;overflow-y:auto;padding:18px 18px 28px;-webkit-overflow-scrolling:to
 .sty .th{height:200px;border-radius:10px;background:#101012;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .sty .thf{position:relative;border-radius:6px;overflow:hidden;background:#222 center/cover no-repeat}
 .sty .thf::after{content:"";position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:5px;background:var(--cv,#444) center/cover;box-shadow:0 3px 10px #0008}
-.sty .thf video,.sty .thf img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2}
+.sty .thf video,.sty .thf img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.sty .thf.pv::after{display:none}
+.sty .thf video{opacity:0;transition:opacity .3s}.sty .thf video.rdy{opacity:1}
 .sty b{font-size:14px}.sty .tag{font-size:11px;color:var(--mute);margin-top:2px}
 .bdg{align-self:flex-start;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--card2);color:var(--mute)}
 .bdg.ok{background:var(--acc);color:#0B0B0C}
@@ -726,7 +728,7 @@ nav button{height:62px}
 
 </main>
 <div id="pv" style="display:none;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.92);flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px">
-  <video id="pvVid" playsinline muted loop autoplay style="max-height:72vh;max-width:100%;aspect-ratio:9/16;border-radius:14px;background:#000"></video>
+  <video id="pvVid" playsinline muted loop autoplay disablepictureinpicture disableremoteplayback x-webkit-airplay="deny" style="max-height:72vh;max-width:100%;aspect-ratio:9/16;border-radius:14px;background:#000"></video>
   <div style="display:flex;gap:10px;width:100%;max-width:360px"><button class="chip" id="pvSel" style="flex:1;justify-content:center;background:var(--acc);color:#0B0B0C">Выбрать</button><button class="chip" id="pvClose" style="flex:1;justify-content:center">Закрыть</button></div>
 </div>
 <div id="pick" style="display:none;position:fixed;inset:0;z-index:50;background:#0B0B0C;flex-direction:column">
@@ -1835,7 +1837,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     premiere_karaoke: { '9x16': 'previews/kar_9x16.mp4', '16x9': 'previews/kar_16x9.mp4' },
     karaoke_big: { '9x16': 'previews/karbig_9x16.mp4', '16x9': 'previews/karbig_16x9.mp4' } };
   const pvSrc = (sid, fid, fb) => ((COVER_PV[sid] && COVER_PV[sid][fid]) || (typeof fb === 'string' ? fb : null));
-  const pvVideo = src => `<video src="${esc(src)}?v=1211" autoplay muted loop playsinline preload="auto"></video>`;
+  const pvVideo = src => `<video src="${esc(src)}?v=1211" autoplay muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback x-webkit-airplay="deny" controlslist="nodownload nofullscreen noremoteplayback" onloadeddata="this.classList.add('rdy')" onplaying="this.classList.add('rdy')"></video>`;
   let covReg = COVER_FALLBACK, selStyle = COVER_FALLBACK.default.style, selFmt = COVER_FALLBACK.default.format;
   try { selStyle = localStorage.getItem('le_cstyle2') || selStyle; selFmt = localStorage.getItem('le_cfmt') || selFmt; } catch (e) {}
   const covVals = {};                                   // что пользователь уже набрал — не теряется при смене стиля
@@ -1901,7 +1903,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     const cv = tr && tr.cover_url ? `url('${A(tr.cover_url)}')` : 'linear-gradient(135deg,#3b3b8f,#c0527a)';
     $('#styleRow').innerHTML = stylesFor().map(x => {
       const ok = statusOf(x, fm.id) === 'ready';
-      return `<button class="sty ${x.id === st.id ? 'on' : ''}" data-sty="${esc(x.id)}"><div class="th"><div class="thf" style="${thf};--cv:${cv};${pvSrc(x.id, fm.id, x.preview) ? '' : 'opacity:' + (ok ? 1 : .55)}">${pvSrc(x.id, fm.id, x.preview) ? pvVideo(pvSrc(x.id, fm.id, x.preview)) : ''}</div></div>
+      return `<button class="sty ${x.id === st.id ? 'on' : ''}" data-sty="${esc(x.id)}"><div class="th"><div class="thf${pvSrc(x.id, fm.id, x.preview) ? ' pv' : ''}" style="${thf};--cv:${cv};${pvSrc(x.id, fm.id, x.preview) ? '' : 'opacity:' + (ok ? 1 : .55)}">${pvSrc(x.id, fm.id, x.preview) ? pvVideo(pvSrc(x.id, fm.id, x.preview)) : ''}</div></div>
         <div><b>${esc(x.title)}</b><div class="tag">${esc(x.tag || '')}</div></div><span class="bdg ${ok ? 'ok' : ''}">${ok ? 'готово' : 'скоро'}</span></button>`;
     }).join('');
     $('#fieldsBox').innerHTML = (st.fields || []).map(k => {
@@ -1921,7 +1923,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
   function openPv(src) {
     const o = document.createElement('div');
     o.style.cssText = 'position:fixed;inset:0;z-index:99;background:#000d;display:flex;align-items:center;justify-content:center;padding:16px';
-    o.innerHTML = `<video src="${esc(src)}?v=1211" autoplay muted loop playsinline controls style="max-width:100%;max-height:100%;border-radius:14px"></video>`;
+    o.innerHTML = `<video src="${esc(src)}?v=1211" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback x-webkit-airplay="deny" controlslist="nodownload nofullscreen noremoteplayback" style="max-width:100%;max-height:100%;border-radius:14px;pointer-events:none;-webkit-touch-callout:none"></video><span style="position:absolute;top:calc(env(safe-area-inset-top,0px) + 70px);right:18px;width:40px;height:40px;border-radius:50%;background:#000a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center">✕</span>`;
     o.onclick = () => o.remove(); document.body.appendChild(o);
   }
   $('#styleRow').onclick = e => { const b = e.target.closest('[data-sty]'); if (!b) return;
