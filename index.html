@@ -771,6 +771,7 @@ const toMain = el => { try { const m = document.querySelector('main'); if (el &&
 const fixPage = () => { try { [document.scrollingElement, document.body, document.getElementById('app')].forEach(n => { if (n && n.scrollTop) n.scrollTop = 0; }); } catch (e) {} };
 const haptic = () => { try { TG && TG.HapticFeedback && TG.HapticFeedback.impactOccurred('light'); } catch (e) {} };
 window.addEventListener('scroll', fixPage, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { try { window.__linesPlayer && window.__linesPlayer.pause(); if (typeof aud !== 'undefined') aud.pause(); } catch (e) {} } });
 document.addEventListener('click', e => { if (e.target.closest('button')) haptic(); });
 
 const ACC0 = '#FFC60A';
@@ -810,6 +811,7 @@ function go(s, isBack) {
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === n));
   $('main').scrollTop = 0;
   if (s === 'process') runProcess();
+  try { if (s !== 'lines' && window.__linesPlayer) window.__linesPlayer.pause(); if (s !== 'make' && typeof aud !== 'undefined') aud.pause(); } catch (e) {}   // звук не должен жить после ухода с экрана
   try { window.LE_onGo && LE_onGo(s); } catch (e) {}
   try { const m = { make: 'upload_open', studio: 'studio_open', lip: 'lip_open', profile: 'profile_open' }[s]; if (m && window.LE) LE.ev(m); } catch (e) {}
 }
