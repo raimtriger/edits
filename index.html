@@ -1796,6 +1796,13 @@ $('#render').onclick = () => renderEdit().catch(err => {
       fields: ['caption'], formats: { '9x16': 'ready' }, preview: null }],
     default: { style: 'premiere_classic', format: '9x16' } };
   let covFont = ''; try { covFont = localStorage.getItem('le_covfont') || ''; } catch (e) {}
+  /* примеры: реальные рендеры (без звука, ~8 с), чтобы человек видел, что получит. Обложка и текст в примере — демонстрационные */
+  const COVER_PV = {
+    premiere_classic: { '9x16': 'previews/classic_9x16.mp4', '16x9': 'previews/classic_16x9.mp4' },
+    coin: { '9x16': 'previews/coin_9x16.mp4', '16x9': 'previews/coin_16x9.mp4' },
+    premiere_karaoke: { '9x16': 'previews/kar_9x16.mp4', '16x9': 'previews/kar_16x9.mp4' } };
+  const pvSrc = (sid, fid, fb) => ((COVER_PV[sid] && COVER_PV[sid][fid]) || (typeof fb === 'string' ? fb : null));
+  const pvVideo = src => `<video src="${esc(src)}?v=1211" autoplay muted loop playsinline preload="auto"></video>`;
   let covReg = COVER_FALLBACK, selStyle = COVER_FALLBACK.default.style, selFmt = COVER_FALLBACK.default.format;
   try { selStyle = localStorage.getItem('le_cstyle2') || selStyle; selFmt = localStorage.getItem('le_cfmt') || selFmt; } catch (e) {}
   const covVals = {};                                   // что пользователь уже набрал — не теряется при смене стиля
@@ -1817,6 +1824,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
   function paintPrev() {
     const st = curStyle(), fm = curFmt(), tr = selTrackObj(), r = fm.w / fm.h, vals = coverFields();
     const box = $('#covPrev'), land = r >= 1.2;
+    const pv0 = pvSrc(st.id, fm.id, st.preview);
     box.style.aspectRatio = fm.w + '/' + fm.h;
     box.style.width = r < 1 ? 'min(100%,' + (52 * r).toFixed(1) + 'vh)' : (r > 1.2 ? '100%' : 'min(100%,52vh)');
     box.style.setProperty('--cv', tr && tr.cover_url ? `url('${A(tr.cover_url)}')` : 'linear-gradient(135deg,#3b3b8f,#c0527a)');
@@ -1825,6 +1833,10 @@ $('#render').onclick = () => renderEdit().catch(err => {
     const card = land ? '<div class="cd" style="left:7%;top:12%;height:76%"></div>'
       : r < 1 ? '<div class="cd" style="left:15%;width:70%;top:17%"></div>' : '<div class="cd" style="left:20%;width:60%;top:9%"></div>';
     const lines = st.needs_lines ? `<div class="ln" style="${land ? 'left:48%;right:6%;top:16%' : 'left:10%;right:10%;top:84%'}"><span style="width:90%"></span><span class="hi" style="width:70%"></span><span style="width:80%"></span></div>` : '';
+    if (pv0) {          // готовый пример: настоящий рендер вместо макета
+      box.innerHTML = pvVideo(pv0) + '<span style="position:absolute;left:10px;top:10px;z-index:4;padding:4px 10px;border-radius:999px;background:#000a;color:#fff;font:700 11px var(--body);letter-spacing:.04em">ПРИМЕР</span>';
+      $('#styleDesc').textContent = (st.desc || '') + ' В примере показана демо-обложка, у тебя будет твоя.'; return;
+    }
     if (st.id === 'premiere_karaoke' && r < 1) {       // точная миниатюра плеера: обложка справа сверху, подписи, полоска, строки внизу
       const ls = ((tr && tr.lines) || []).filter(l => !l.guess && tr.frag_start != null && l.end > tr.frag_start).slice(0, 4).map(l => l.text);
       const rows = ls.length ? ls.map((t, i) => `<div style="opacity:${[.4, 1, .4, .16][i]};${i === 1 ? 'color:#fff' : ''}">${esc(t)}</div>`).join('')
@@ -1837,7 +1849,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
         + (comboStatus() === 'ready' ? '' : '<div class="soon"><span>Скоро · анимация в разработке</span></div>');
       $('#styleDesc').textContent = st.desc || ''; return;
     }
-    const vid = st.preview ? `<video src="${esc(st.preview)}" autoplay muted loop playsinline></video>` : '';
+    const vid = '';
     box.innerHTML = `<div class="bg"></div>${card}${st.needs_lines && land ? '' : txt}${lines}${vid}`
       + (comboStatus() === 'ready' ? '' : '<div class="soon"><span>Скоро · анимация в разработке</span></div>');
     $('#styleDesc').textContent = st.desc || '';
@@ -1854,7 +1866,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     const cv = tr && tr.cover_url ? `url('${A(tr.cover_url)}')` : 'linear-gradient(135deg,#3b3b8f,#c0527a)';
     $('#styleRow').innerHTML = covReg.styles.map(x => {
       const ok = statusOf(x, fm.id) === 'ready';
-      return `<button class="sty ${x.id === st.id ? 'on' : ''}" data-sty="${esc(x.id)}"><div class="th"><div class="thf" style="${thf};--cv:${cv};${x.preview ? '' : 'opacity:' + (ok ? 1 : .55)}">${x.preview ? `<video src="${esc(x.preview)}" autoplay muted loop playsinline></video>` : ''}</div></div>
+      return `<button class="sty ${x.id === st.id ? 'on' : ''}" data-sty="${esc(x.id)}"><div class="th"><div class="thf" style="${thf};--cv:${cv};${pvSrc(x.id, fm.id, x.preview) ? '' : 'opacity:' + (ok ? 1 : .55)}">${pvSrc(x.id, fm.id, x.preview) ? pvVideo(pvSrc(x.id, fm.id, x.preview)) : ''}</div></div>
         <div><b>${esc(x.title)}</b><div class="tag">${esc(x.tag || '')}</div></div><span class="bdg ${ok ? 'ok' : ''}">${ok ? 'готово' : 'скоро'}</span></button>`;
     }).join('');
     $('#fieldsBox').innerHTML = (st.fields || []).map(k => {
