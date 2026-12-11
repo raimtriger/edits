@@ -147,6 +147,20 @@ def _make_metal_back(card_rgb, mask, pad, CP):
 
 
 def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon=None):
+    global W, H, SAFE_L, SAFE_R, SAFE_T, SAFE_B, NOTCH_X, NOTCH_Y, TEXT_W
+    land = (fmt or {}).get("id") == "16x9"
+    if land:   # YouTube: 1280x720, слева монета, справа текст; выреза под кнопки нет
+        W, H = 1280, 720
+        SAFE_L, SAFE_R, SAFE_T, SAFE_B = 48, 1232, 40, 680
+        NOTCH_X, NOTCH_Y = W, H
+        TEXT_W = 560
+    else:
+        W, H = 720, 1280
+        SAFE_L, SAFE_R, SAFE_T, SAFE_B = 52, 669, 122, 1053
+        NOTCH_X, NOTCH_Y = 617, 860
+        TEXT_W = 2 * min(W / 2 - SAFE_L, NOTCH_X - W / 2)
+    CXC = W * 0.30 if land else W / 2           # центр монеты по x
+    CXT = W * 0.70 if land else W / 2           # центр текста по x
     dur = float(max(6.0, min(15.0, dur)))
     N = int(FPS * dur)
     rng = np.random.default_rng(5)
@@ -193,7 +207,7 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
             return [one]
         return [_Line(a, f_black, size, 2, TEXT_W, False), _Line(b, f_black, size, 2, TEXT_W, False)]
 
-    cap_ln = _Line(caption, f_black, 26, 7, SAFE_R - SAFE_L) if caption else None
+    cap_ln = _Line(caption, f_black, 26, 7, TEXT_W if land else SAFE_R - SAFE_L) if caption else None
     t_lines = title_lines(title) if title else []
     art_ln = _Line(artist, f_black, 30, 6, TEXT_W) if artist else None
 
@@ -217,10 +231,14 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
 
     avail = SAFE_B - SAFE_T
     CARD = 548
-    while block_h(CARD) > avail and CARD > 420:
-        CARD -= 8
-    CARD = min(CARD, int((SAFE_R - SAFE_L) * 0.93))   # с запасом на «подпрыгивание» масштаба
-    total = block_h(CARD)
+    if land:
+        CARD = 500
+        total = block_h(0)
+    else:
+        while block_h(CARD) > avail and CARD > 420:
+            CARD -= 8
+        CARD = min(CARD, int((SAFE_R - SAFE_L) * 0.93))   # с запасом на «подпрыгивание» масштаба
+        total = block_h(CARD)
     y = SAFE_T + (avail - total) / 2.0
     items_y: list[tuple[_Line, float, float]] = []     # (строка, y верхнего края чернил, время старта)
     icon_y = y
@@ -230,7 +248,10 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
         c0, c1 = _ink(cap_ln); items_y.append((cap_ln, y, 3.6)); y += (c1 - c0) + GAP_CAP
     card_top = y
     card_cy0 = int(y + CARD / 2)
-    y += CARD
+    if land:
+        card_cy0 = H // 2
+    else:
+        y += CARD
     if t_lines:
         y += GAP_CARD
         for k, ln in enumerate(t_lines):
@@ -330,7 +351,7 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
         for li, (ln, ytop, t0) in enumerate(items_y):
             ink_top, _ = _ink(ln)
             yy = ytop - ink_top + sy * (1 + 0.25 * li)
-            x0 = W / 2 - ln.total / 2 + sx * (1 - 0.15 * li)
+            x0 = CXT - ln.total / 2 + sx * (1 - 0.15 * li)
             is_cap = ln is cap_ln
             for i, (a, gx) in enumerate(ln.items):
                 r = t0 + i * (0.05 if is_cap else 0.055)         # когда буква «встаёт» на место
@@ -390,7 +411,7 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
         canvas = canvas * (1 - mrev[..., None]) + sharp * mrev[..., None]
         canvas *= 1 + 0.34 * breath + 1.0 * max(sc_, 0)
         # светящееся «дыхание» за карточкой: пульсирует с тем же вдохом
-        canvas += blob(W / 2, card_cy0, 330, 430) * accent * (0.16 + 0.16 * breath)
+        canvas += blob(CXC, card_cy0, 330, 430) * accent * (0.16 + 0.16 * breath)
 
         # вспышки: короткий всплеск цвета обложки; пятно без краёв, меняет сторону от вспышки к вспышке
         fl, fj = 0.0, 0
@@ -443,7 +464,7 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
                 rgb += (band[..., None] * MASK_FULL) * np.float32([1.0, 0.97, 0.92])
         layer_src[..., 3:4] = al
 
-        Mp = cv2.getPerspectiveTransform(src_pts, _project(W / 2 + sway_x, cy + sway_y, size, rx, ry, rz, f=1700.0))
+        Mp = cv2.getPerspectiveTransform(src_pts, _project(CXC + sway_x, cy + sway_y, size, rx, ry, rz, f=1700.0))
         layer = cv2.warpPerspective(layer_src, Mp, (W, H), flags=cv2.INTER_LINEAR, borderValue=0)
         bl = 4 * (1 - ease_out(t / 0.5)) + 2.5 * abs(math.sin(math.radians(ry))) * (1 - ease_out((t - 0.3) / 2.2)) * (t < SPIN_T0 + SPIN_DUR)
         if bl > 0.4:
@@ -459,7 +480,7 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
         # анаморфный луч через центр карточки на вспышке
         if fl > 0.02 and fj != 1:
             gy = np.exp(-(((np.arange(H, dtype=np.float32) - cy) / 5.0) ** 2))
-            gx = np.exp(-(((np.arange(W, dtype=np.float32) - W / 2) / 300.0) ** 4))
+            gx = np.exp(-(((np.arange(W, dtype=np.float32) - CXC) / 300.0) ** 4))
             canvas += np.outer(gy, gx)[..., None] * glow_col * (0.7 * fl)
 
         if icon_px is not None:                                 # иконка «дышит»: масштаб и свечение пульсируют
@@ -471,7 +492,7 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
                 iw_, ih_ = max(2, int(irgb.shape[1] * sc_i)), max(2, int(irgb.shape[0] * sc_i))
                 r_rgb = cv2.resize(irgb, (iw_, ih_), interpolation=cv2.INTER_AREA)
                 r_a = cv2.resize(ia[..., 0], (iw_, ih_), interpolation=cv2.INTER_AREA)[..., None] * ik * (1 - ease_io((t - fin_t) / 0.9))
-                cx_i, cy_i = W / 2 + sway_x * 0.8, icon_y + ICON_H / 2 + sway_y * 0.8
+                cx_i, cy_i = CXT + sway_x * 0.8, icon_y + ICON_H / 2 + sway_y * 0.8
                 x0_i, y0_i = int(cx_i - iw_ / 2), int(cy_i - ih_ / 2)
                 pad_g = 30                                     # мягкое свечение вокруг иконки
                 gl = cv2.GaussianBlur(np.pad(r_a, ((pad_g, pad_g), (pad_g, pad_g), (0, 0)))[..., 0], (0, 0), 14)[..., None]

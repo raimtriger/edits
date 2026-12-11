@@ -174,6 +174,9 @@ class _Line:
 
 
 def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines):
+    global W, H
+    land = (fmt or {}).get("id") == "16x9"
+    W, H = (1280, 720) if land else (720, 1280)      # YouTube рисуем 1280x720 (на 1 vCPU)
     dur = float(max(6.0, min(15.0, dur)))
     N = int(FPS * dur)
     rng = np.random.default_rng(11)
@@ -191,7 +194,9 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines):
     y0, x0 = (ih - side) // 2, (iw - side) // 2
     cov = cv2.cvtColor(img[y0:y0 + side, x0:x0 + side], cv2.COLOR_BGR2RGB)
 
-    CARD = int(W * 0.87)
+    CARD = int(H * 0.72) if land else int(W * 0.87)
+    CXC = W * 0.30 if land else W / 2          # центр карточки по x
+    CXT = W * 0.70 if land else W / 2          # центр текста по x
     card_px = cv2.resize(cov, (CARD, CARD), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
     mask = _rounded_mask(CARD, int(CARD * 0.062))
     pad = 12
@@ -217,7 +222,7 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines):
     sub = (fields.get("subtitle") or "").strip()
     artist = (fields.get("artist") or "").strip()
     f_black = font_path or str(FONTS / "unbounded-black.ttf")
-    maxw = W * 0.9
+    maxw = W * 0.40 if land else W * 0.9
 
     def title_lines(text):
         one = _Line(text, f_black, 104, 2, maxw)
@@ -245,6 +250,10 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines):
     card_top = int(H * 0.158)
     card_cy = card_top + CARD // 2 + 8
     text_y0 = card_top + CARD + 36
+    if land:
+        card_cy = H // 2
+        tot = sum((gap * blocks[k - 1][0].size if k else 0) for k, (ln, gap) in enumerate(blocks)) + (blocks[-1][0].size if blocks else 0)
+        text_y0 = int(H / 2 - tot / 2)
     ypos, y = [], float(text_y0)
     for k, (ln, gap) in enumerate(blocks):
         y += gap * blocks[k - 1][0].size if k else 0
@@ -292,7 +301,7 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines):
 
     def draw_lines(canvas, alpha_buf, t, lift):
         for li, ((ln, _), yy) in enumerate(zip(blocks, ypos)):
-            x0 = W / 2 - ln.total / 2
+            x0 = CXT - ln.total / 2
             t0 = 0.95 + li * 0.3
             for i, (a, gx) in enumerate(ln.items):
                 tin = t - t0 - i * 0.05
@@ -360,7 +369,7 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines):
         rx = lerp(13, 0, u) + 4.0 * math.sin(TAU * t / 5.3) * sway
         ry = lerp(-58, 0, ease_out(t / (INTRO * 0.95))) + 6.0 * math.sin(TAU * t / 4.1 + 1.0) * sway
         rz = lerp(-9, 0, u) + ang_ + 1.3 * math.sin(TAU * t / 6.7) * sway
-        Mp = cv2.getPerspectiveTransform(src_pts, _project(W / 2, cy, size, rx, ry, rz))
+        Mp = cv2.getPerspectiveTransform(src_pts, _project(CXC, cy, size, rx, ry, rz))
         layer = cv2.warpPerspective(PAD, Mp, (W, H), flags=cv2.INTER_LINEAR, borderValue=0)
         bl = 3 * (1 - ease_out(t / 0.5))
         if bl > 0.4:
