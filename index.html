@@ -291,7 +291,7 @@ nav button{height:62px}
   <div class="lbl" style="margin-top:14px">Дополнительно</div>
   <div class="grid2">
     <button class="btn dark" data-go="studio" style="height:52px">Студия: шрифт, цвет, анимация</button>
-    <button class="btn dark" data-go="lip" style="height:52px">Липсинг и склейка (тест)</button>
+    <button class="btn dark" data-go="lip" style="height:52px">Склейка роликов (тест)</button>
   </div>
 </section>
 
@@ -666,9 +666,9 @@ nav button{height:62px}
 
 <!-- ЛИПСИНГ -->
 <section class="screen" data-s="lip">
-  <div class="h1">Липсинг</div>
-  <div class="seg" id="lipMode" style="grid-template-columns:1fr 1fr"><button class="on" data-lm="lip">Субтитры</button><button data-lm="join">Склейка</button></div>
-  <div id="lipMain" style="display:flex;flex-direction:column;gap:14px">
+  <div class="h1">Склейка</div>
+  <div class="seg" id="lipMode" style="display:none;grid-template-columns:1fr 1fr"><button class="on" data-lm="lip">Субтитры</button><button data-lm="join">Склейка</button></div>
+  <div id="lipMain" style="display:none;flex-direction:column;gap:14px">
   <span class="mute">Выбери трек и загрузи видео, где ты открываешь рот под него. Запиши голос поверх, и слова появятся в такт речи.</span>
   <span class="lbl">Трек</span>
   <select id="lipTrack" class="lsel"><option value="">Свой текст (впишу ниже)</option></select>
@@ -687,7 +687,7 @@ nav button{height:62px}
     <span class="mute" id="lipMsg" style="font-size:12px">Сначала запиши голос.</span>
   </div>
   </div>
-  <div id="joinMain" style="display:none;flex-direction:column;gap:14px">
+  <div id="joinMain" style="display:flex;flex-direction:column;gap:14px">
     <span class="mute">Склей до трёх роликов в один: «До», основной и «После». Сверху на каждом можно вывести фразу, она подбирается сама, её можно поменять. Пока тест.</span>
     <div id="joinSlots" style="display:flex;flex-direction:column;gap:12px"></div>
     <span class="lbl">Формат</span>
@@ -2453,6 +2453,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
   $('#joinAr').onclick = e => { const b = e.target.closest('[data-ar]'); if (!b) return; ar = b.dataset.ar; $$('#joinAr button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#lipMode').onclick = e => { const b = e.target.closest('[data-lm]'); if (!b) return; $$('#lipMode button').forEach(x => x.classList.toggle('on', x === b));
     const j = b.dataset.lm === 'join'; $('#lipMain').style.display = j ? 'none' : 'flex'; $('#joinMain').style.display = j ? 'flex' : 'none'; if (j) { try { window.lipStop && window.lipStop(); } catch (er) {} draw(); } };
+  try { draw(); } catch (er) {}
 
   function wrap(c, text, maxW) { const ws = text.split(/\s+/).filter(Boolean), rows = []; let r = ''; ws.forEach(w => { const t = r ? r + ' ' + w : w; if (r && c.measureText(t).width > maxW) { rows.push(r); r = w; } else r = t; }); if (r) rows.push(r); return rows; }
   function caption(c, W, H, text, age) {
