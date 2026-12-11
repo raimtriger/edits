@@ -2497,22 +2497,34 @@ $('#render').onclick = () => renderEdit().catch(err => {
     if (!mt) return toast('Этот телефон не умеет записывать ролик. Обнови iOS');
     busy = true; $('#joinGo').disabled = true; if (window.lipStop) try { window.lipStop(); } catch (e) {}
     const W = ar === '9x16' ? 1080 : 1920, H = ar === '9x16' ? 1920 : 1080, oc = document.createElement('canvas'); oc.width = W; oc.height = H; const c = oc.getContext('2d');
-    const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
     const AC = new (window.AudioContext || window.webkitAudioContext)(); try { await AC.resume(); } catch (e) {}
-    const dest = AC.createMediaStreamDestination(); AC.createMediaElementSource(v).connect(dest);
+    const dest = AC.createMediaStreamDestination();
+    // свой <video> на каждый ролик, заранее загружены и лежат в DOM (iOS не обновляет кадры у «висящих в воздухе» видео — отсюда замирание на первой секунде)
+    const holder = document.createElement('div'); holder.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.02;pointer-events:none;overflow:hidden;z-index:-1'; document.body.appendChild(holder);
+    const vids = parts.map(p => { const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto'; v.src = p.url; holder.appendChild(v); try { AC.createMediaElementSource(v).connect(dest); } catch (e) {} v.load(); return v; });
     const stream = oc.captureStream(30); dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
     const out = []; const r = new MediaRecorder(stream, { mimeType: mt, videoBitsPerSecond: 12e6 }); r.ondataavailable = e => e.data.size && out.push(e.data);
-    const done = new Promise(res => { r.onstop = res; }); r.start(500);
+    const done = new Promise(res => { r.onstop = res; });
+    const ready = v => new Promise(res => { if (v.readyState >= 3) return res(); const f = () => res(); v.addEventListener('canplay', f, { once: true }); v.addEventListener('error', f, { once: true }); setTimeout(res, 8000); });
+    await ready(vids[0]); r.start(500);
+    let v = vids[0];
     for (let i = 0; i < parts.length; i++) {
-      const p = parts[i]; $('#joinMsg').textContent = 'Собираю ролик ' + (i + 1) + ' из ' + parts.length + '. Не сворачивай приложение…';
-      v.src = p.url; await new Promise(res => { v.onloadedmetadata = res; v.onerror = res; v.load(); });
+      const p = parts[i]; v = vids[i]; $('#joinMsg').textContent = 'Собираю ролик ' + (i + 1) + ' из ' + parts.length + '. Не сворачивай приложение…';
+      await ready(v);
       try { v.currentTime = 0; await v.play(); } catch (e) { toast('Не удалось запустить ролик ' + (i + 1)); continue; }
+      if (vids[i + 1]) { try { vids[i + 1].load(); } catch (e) {} }
+      let lastT = -1, stuck = 0;
       await new Promise(res => { const tick = () => {
         const vw = v.videoWidth || W, vh = v.videoHeight || H, s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s;
         c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh); caption(c, W, H, p.cap, v.currentTime); L.wm(c, W, H, v.currentTime);
-        if (v.ended) return res(); requestAnimationFrame(tick); }; tick(); });
+        const dur = v.duration || 0;
+        if (v.ended || (dur && v.currentTime >= dur - 0.04)) return res();
+        if (v.currentTime === lastT) { if (++stuck > 20) { stuck = 0; if (v.paused) v.play().catch(() => {}); } } else { stuck = 0; lastT = v.currentTime; }
+        if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(tick); else requestAnimationFrame(tick); };
+        tick(); });
+      v.pause();
     }
-    r.stop(); v.pause(); await done; try { AC.close(); } catch (e) {}
+    r.stop(); await done; try { AC.close(); } catch (e) {} try { holder.remove(); } catch (e) {}
     const file = new Blob(out, { type: mt.split(';')[0] }); const fd = new FormData(); fd.append('video', file, 'join.' + (mt.includes('mp4') ? 'mp4' : 'webm'));
     $('#joinMsg').textContent = 'Отправляю в бот…';
     try { const rs = await fetch(L.A('api/lip/save'), { method: 'POST', headers: L.H, body: fd }); const j = await rs.json().catch(() => ({})); if (!rs.ok) throw new Error(j.detail || 'Ошибка ' + rs.status);
