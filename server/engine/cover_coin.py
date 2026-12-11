@@ -101,6 +101,74 @@ def _load_icon(path: str, h_px: int):
     return rgb, im[..., 3:4].astype(np.float32) / 255
 
 
+def _smooth(x):
+    x = np.clip(x, 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def _make_metal_back(card_rgb, mask, pad, CP):
+    """Обратная сторона: обложка выбита на матовом металле. Возвращает shade(psi, rx) -> CP×CP×4.
+    card_rgb — обложка CARD×CARD (0..1), уже НЕ зеркальная; psi — угол поворота стороны к зрителю (град)."""
+    CARD = card_rgb.shape[0]
+    lum = card_rgb @ np.float32([0.299, 0.587, 0.114])
+    lum = cv2.GaussianBlur(lum, (0, 0), 2.2)
+    # рельеф: светлое — выше; фаска по краю — из расстояния до границы
+    dist = cv2.distanceTransform((mask[..., 0] > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
+    bev = np.clip(dist / 11.0, 0, 1)
+    height = lum * 2.2 + _smooth(bev) * 8.0
+    gx = cv2.Sobel(height, cv2.CV_32F, 1, 0, ksize=3) / 8.0
+    gy = cv2.Sobel(height, cv2.CV_32F, 0, 1, ksize=3) / 8.0
+    k = 1.0
+    nx, ny, nz = -gx * k, -gy * k, np.ones_like(gx)
+    ln = np.sqrt(nx * nx + ny * ny + nz * nz)
+    nx, ny, nz = nx / ln, ny / ln, nz / ln
+    # альбедо: серебро + 40% цвета обложки, яркость обложки лепит рисунок
+    silver = np.float32([0.80, 0.82, 0.86])
+    cm = card_rgb / (lum[..., None] + 0.08)
+    cm = cv2.GaussianBlur(np.clip(cm, 0, 2.2), (0, 0), 6)
+    cm = cm / (cm.max(2, keepdims=True) + 1e-6)
+    alb = silver * (0.88 + 0.12 * cm)
+    alb = alb * (0.72 + 0.5 * np.clip(lum, 0, 1))[..., None]
+    # сатиновая «шлифовка» поперёк
+    rs = np.random.default_rng(3)
+    br = rs.standard_normal((CARD, CARD)).astype(np.float32)
+    br = cv2.GaussianBlur(br, (0, 0), sigmaX=70, sigmaY=2.5)
+    br /= (br.std() + 1e-6)
+    full = np.zeros((CP, CP, 4), np.float32)
+
+    def shade(psi, rx):
+        a, b = math.radians(psi), math.radians(rx)
+        ca, sa, cb, sb = math.cos(a), math.sin(a), math.cos(b), math.sin(b)
+        # n -> Rx(b) · Ry(a) · n
+        x1 = ca * nx + sa * nz
+        y1 = ny
+        z1 = -sa * nx + ca * nz
+        x2 = x1
+        y2 = cb * y1 - sb * z1
+        z2 = sb * y1 + cb * z1
+        # отражение взгляда V=(0,0,1): R = 2 z n - V
+        Rx = 2 * z2 * x2 + 0.006 * br
+        Ry = 2 * z2 * y2 + 0.004 * br
+        Rz = 2 * z2 * z2 - 1
+        up = Ry * -1.0                                   # +вверх на экране
+        # студийное окружение: мягкий верхний свет, боксы по бокам, тёмный горизонт
+        env = 0.10 + 0.34 * _smooth(0.5 + 0.5 * up) * _smooth(0.4 + Rz * 1.2)
+        key = _smooth((0.55 - np.abs(Rx + 0.45)) / 0.25) * _smooth((0.55 - np.abs(up - 0.45)) / 0.3)
+        rim = _smooth((0.16 - np.abs(Rx - 0.80)) / 0.12) * _smooth((0.9 - np.abs(up)) / 0.4)
+        strip = _smooth((0.07 - np.abs(Rx + 0.05 + 0.1 * up)) / 0.05) * _smooth((0.95 - np.abs(up)) / 0.3) * 0.5
+        env = env + 1.15 * key + 0.9 * rim + strip
+        env *= 0.45 + 0.55 * _smooth(0.5 + Rz * 2.0)     # скользящие отражения темнеют, но не в ноль
+        out = alb * env[..., None]
+        out += 0.06 * np.clip(env, 0, 1.6)[..., None]
+        sp = np.exp(-((Rx + 0.4) ** 2 + (up - 0.5) ** 2) / 0.006) * 1.4    # точечный блик
+        out += sp[..., None] * np.float32([1.0, 0.98, 0.95])
+        full[pad:pad + CARD, pad:pad + CARD, :3] = np.clip(out, 0, 1.5)
+        full[pad:pad + CARD, pad:pad + CARD, 3:] = mask
+        return full
+
+    return shade
+
+
 def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon=None):
     dur = float(max(6.0, min(15.0, dur)))
     N = int(FPS * dur)
@@ -218,6 +286,7 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
     ImageDraw.Draw(inner_m).rounded_rectangle([(pad - 1) * 4, (pad - 1) * 4, (pad + CARD + 1) * 4 - 1, (pad + CARD + 1) * 4 - 1], radius=(rad + 1) * 4, fill=255)
     FRAME_A = np.clip(FRAME_A - np.asarray(inner_m.resize((CP, CP), Image.LANCZOS), np.float32) / 255, 0, 1)
     src_pts = np.float32([[0, 0], [CP, 0], [CP, CP], [0, CP]])
+    METAL = _make_metal_back(card_px, mask, pad, CP)
     MASK_FULL = PAD0[..., 3:4]
 
     # контур: тонкая яркая линия + мягкое гало; угол точки вокруг центра нужен для бегущей кометы
@@ -376,7 +445,12 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
         lead2 = np.clip(d2 / 0.35, 0, 1) ** 2 * (3 - 2 * np.clip(d2 / 0.35, 0, 1))
         comet = np.exp(-d1 / 1.25) * lead1 * 0.85 + np.exp(-d2 / 1.6) * lead2 * 0.45
         glow_i = (0.12 + 0.70 * comet) * (1 + 0.7 * lift + 0.9 * fl) * gain
-        layer_src = PAD0.copy()
+        back = math.cos(math.radians(ry)) < 0
+        if back:                                                # обратная сторона: металл, обложка не зеркальная
+            layer_src = METAL(ry - 180.0, rx).copy()
+            layer_src = layer_src[:, ::-1].copy()
+        else:
+            layer_src = PAD0.copy()
         rgb, al = layer_src[..., :3], layer_src[..., 3:4]
         # тонкая рамка: тусклый металл, по которому бежит свет (комета) и играет блик на вспышках
         shine = 0.30 + 1.15 * comet + 0.9 * fl + 0.5 * lift
