@@ -83,7 +83,7 @@ def _mmss(t: float) -> str:
     return f"{t // 60}:{t % 60:02d}"
 
 
-def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon=None):
+def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon=None, layout="classic"):
     global W, H, COV, COV_R, COV_T, LYR_X, LYR_W, CUR_Y
     land = (fmt or {}).get("id") == "16x9"
     if land:   # YouTube 1920x1080: слева обложка с подписями, справа строки на всю высоту
@@ -92,6 +92,14 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
         W, H, COV, COV_R, COV_T, LYR_X, LYR_W, CUR_Y = 1080, 1920, 468, 1000, 215, 80, 920, 1180
     TW = 460 if land else 560                                       # ширина подписей под обложкой
     E_T, E_B = ((70, 110), (930, 110)) if land else ((930, 90), (1800, 110))
+    bigl = layout == "big"
+    if bigl:    # «крупные строки»: маленькая обложка сверху слева, подписи справа от неё, строки огромные на весь экран
+        if land:
+            COV, COV_R, COV_T, LYR_X, LYR_W, CUR_Y = 220, 320, 70, 100, 1720, 660
+            E_T, E_B, TW = (330, 130), (1000, 80), 1000
+        else:
+            COV, COV_R, COV_T, LYR_X, LYR_W, CUR_Y = 190, 260, 110, 70, 940, 1020
+            E_T, E_B, TW = (430, 170), (1730, 120), 690
     dur = float(max(6.0, min(40.0, dur)))
     N = int(FPS * dur)
 
@@ -144,10 +152,13 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
         f_t, title = _fit(title, 46, 26)
     if artist:
         f_a, artist = _fit(artist, 32, 20, bold=False)
-    m_title = _mask([title], f_t, "right", TW) if title else None
-    m_art = _mask([artist], f_a, "right", TW) if artist else None
+    talign = "left" if bigl else "right"
+    m_title = _mask([title], f_t, talign, TW) if title else None
+    m_art = _mask([artist], f_a, talign, TW) if artist else None
     f_s = _font(None, 20, bold=False)
     bar_x0, bar_x1, bar_y = COV_R - COV, COV_R, COV_T + COV + 190
+    if bigl:
+        bar_x0, bar_x1, bar_y = LYR_X, LYR_X + LYR_W, H - (90 if land else 100)
     lbl_l = [_mask([_mmss(s)], f_s, "left", 120) for s in range(int(dur) + 2)]
     lbl_r = [_mask(["-" + _mmss(dur - s)], f_s, "right", 120) for s in range(int(dur) + 2)]
 
@@ -156,7 +167,9 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
          for l in lines if float(l["end"]) > start and float(l["start"]) < start + dur and str(l["text"]).strip()]
     ref = "Также хочется влюбляться"                  # широкий шрифт (Unbounded и т.п.) ужимаем, чтобы строки занимали столько же места, как Inter
     f_ref, f_try = _font(None, 64), _font(font_path, 64)
-    sz = max(40, min(64, int(64 * f_ref.getlength(ref) / max(1.0, f_try.getlength(ref)))))
+    base = (104 if not land else 112) if bigl else 64
+    f_ref, f_try = _font(None, base), _font(font_path, base)
+    sz = max(40, min(base, int(base * f_ref.getlength(ref) / max(1.0, f_try.getlength(ref)))))
     f_l = _font(font_path, sz)
     masks, cen, y = [], [], 0.0
     for l in L:
@@ -208,10 +221,13 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
 
         # название, артист, полоска времени
         ty = COV_T + COV + 52
+        tx = COV_R - TW
+        if bigl:
+            tx, ty = COV_R + 36, COV_T + (COV - 110) // 2 - 6
         if m_title is not None:
-            _blit(f, m_title, COV_R - TW, ty, 1.0)
+            _blit(f, m_title, tx, ty, 1.0)
         if m_art is not None:
-            _blit(f, m_art, COV_R - TW, ty + 70, 0.62)
+            _blit(f, m_art, tx, ty + 70, 0.62)
         by = bar_y
         trk = np.zeros((6, bar_x1 - bar_x0), np.float32); trk[:] = 1
         _blit(f, trk, bar_x0, by, 0.28)

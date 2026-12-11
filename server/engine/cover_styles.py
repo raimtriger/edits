@@ -52,12 +52,20 @@ STYLES = [
      "desc": "Как Классика, но обложка слева, а надпись, название и артист справа. Читается крупнее и не прячется под кнопками Reels.",
      "fields": ["caption", "title", "artist"], "needs_lines": False, "preview": None,
      "formats": {"9x16": "ready", "16x9": "ready", "1x1": "soon"}},
+    {"id": "premiere_plakat", "title": "Плакат", "tag": "Премьера",
+     "desc": "Название огромными буквами стопкой, средняя строка цветом обложки. Обложка поднимается снизу, всё пульсирует в бит. Для 16:9 название слева, обложка справа.",
+     "fields": ["caption", "title", "artist"], "needs_lines": False, "preview": None,
+     "formats": {"9x16": "ready", "16x9": "ready", "1x1": "soon"}},
     {"id": "coin", "title": "Монета", "tag": "Релиз · 15 с",
      "desc": "Обложка влетает на весь экран и крутится монеткой, оборот — ровный металл с бликами. Стеклянный край, вспышки цвета обложки на ударах, название собирается из обрывков букв.",
      "fields": ["caption", "title", "artist"], "needs_lines": False, "preview": None,
      "formats": {"9x16": "ready", "16x9": "ready", "1x1": "soon"}},
     {"id": "premiere_karaoke", "title": "Караоке", "tag": "Строки · до 40 с",
      "desc": "Как в плеере: размытый фон из обложки, обложка слегка дышит, внизу строки песни плавно едут, текущая белая. Время строк берётся из трека само.",
+     "fields": ["title", "artist"], "needs_lines": True, "preview": None,
+     "formats": {"9x16": "ready", "16x9": "ready", "1x1": "soon"}},
+    {"id": "karaoke_big", "title": "Караоке · крупно", "tag": "Строки · до 40 с",
+     "desc": "Огромные строки песни на весь экран, как в клипе: текущая белая, соседние тускнеют. Сверху маленькая обложка с названием и артистом. Время строк берётся из трека само.",
      "fields": ["title", "artist"], "needs_lines": True, "preview": None,
      "formats": {"9x16": "ready", "16x9": "ready", "1x1": "soon"}},
     {"id": "premiere_countdown", "title": "Отсчёт", "tag": "Премьера",
@@ -89,6 +97,19 @@ def _render_side(*, cover, audio, out, start, dur, font_path, fmt, fields, lines
                       song=fields.get("title") or "", artist=fields.get("artist") or "", fmt=fmt, layout="side")
 
 
+def _render_karaoke_big(*, cover, audio, out, start, dur, font_path, fmt, fields, lines):
+    from . import cover_karaoke
+    cover_karaoke.render(cover=cover, audio=audio, out=out, start=start, dur=dur, font_path=font_path,
+                         fmt=fmt, fields=fields, lines=lines, layout="big")
+
+
+def _render_plakat(*, cover, audio, out, start, dur, font_path, fmt, fields, lines):
+    """«Плакат»: огромное название, обложка внизу/справа (9:16 и 16:9)."""
+    from .cover_plakat import render_cover_plakat
+    render_cover_plakat(cover, audio, out, start, dur, caption=fields.get("caption") or "ПРЕМЬЕРА", font_path=font_path,
+                        song=fields.get("title") or "", artist=fields.get("artist") or "", fmt=fmt)
+
+
 def _render_glow(*, cover, audio, out, start, dur, font_path, fmt, fields, lines):
     """«Сияние»: 720x1280, до 15 с (размер фиксирован — как у референса и дешевле для слабого сервера)."""
     from . import cover_glow
@@ -114,6 +135,8 @@ def _render_karaoke(*, cover, audio, out, start, dur, font_path, fmt, fields, li
 RENDERERS = {
     "premiere_classic": _render_classic,
     "premiere_side": _render_side,
+    "premiere_plakat": _render_plakat,
+    "karaoke_big": _render_karaoke_big,
     "glow": _render_glow,
     "coin": _render_coin,
     "premiere_karaoke": _render_karaoke,
