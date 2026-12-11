@@ -1206,7 +1206,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
   $('#startGo').onclick = () => { ev('start_go'); go(tracks.length ? 'tracks' : 'upload'); };
   $('#startRefGo').onclick = () => { if (!me || !me.ref) return; ev('invite_copy'); const txt = 'Делаю эдиты на свои треки в LUDUS EDITS. Заходи, дам бесплатный эдит:'; const u = 'https://t.me/share/url?url=' + encodeURIComponent(me.ref.link) + '&text=' + encodeURIComponent(txt);
     try { if (TG && TG.openTelegramLink) return TG.openTelegramLink(u); } catch (e) {} try { navigator.clipboard.writeText(me.ref.link); toast('Ссылка скопирована'); } catch (e) { toast(me.ref.link); } };
-  window.LE = { ev, wm: (c, W, H, t) => { try { if (!me || me.owner || me.pro_until || (me.rank && me.rank.caps.no_wm)) return; const s = Math.round(W * .034), x0 = W - s * 6.5, y0 = H - s * 3, x1 = s * 6.5, y1 = s * 4, leg = 6, k = (t % (2 * leg)) / leg, u = k < 1 ? k : 2 - k, e = u * u * (3 - 2 * u);
+  window.LE = { ev, wm: (c, W, H, t) => { try { if (!me || (me.owner && !window.LE_VIEWAS) || me.pro_until || (me.rank && me.rank.caps.no_wm)) return; const s = Math.round(W * .034), x0 = W - s * 6.5, y0 = H - s * 3, x1 = s * 6.5, y1 = s * 4, leg = 6, k = (t % (2 * leg)) / leg, u = k < 1 ? k : 2 - k, e = u * u * (3 - 2 * u);
       c.save(); c.font = '700 ' + s + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.globalAlpha = .6; c.fillStyle = '#fff'; c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = s * .25; c.fillText('LUDUS EDITS', x0 + (x1 - x0) * e, y0 + (y1 - y0) * e); c.restore(); } catch (e) {} }, startUi, api, H, A, tracks: () => tracks, ff: k => ffName(k), fonts: () => fonts };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   navMap.upload = 'tracks';
@@ -1250,12 +1250,13 @@ $('#render').onclick = () => renderEdit().catch(err => {
   function applyViewAs() {
     let k = 'founder'; try { k = localStorage.getItem('le_viewas') || 'founder'; } catch (e) {}
     $$('#viewAsSw [data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+    window.LE_VIEWAS = k !== 'founder';
     if (k === 'founder') me.rank = realRank; else {
       const i = RKEY.indexOf(k), c = PCAPS[k], n = NEXTP[k];
       me.rank = { key: k, name: RK[i], caps: c, tracks: c.tracks, discount: c.discount, unlimited: !!c.unlimited, day_cap: k === 'producer' ? 10 : 5, day_used: 0,
         progress: n ? { next: RKEY[i + 1], next_name: RK[i + 1], pct: n[0], bought: [Math.round(n[1] * n[0] / 100), n[1]], invited: [Math.round(n[2] * n[0] / 100), n[2]], manual: k === 'star' } : null };
     }
-    paintRank();
+    paintRank(); try { paintDaily(); renderPlans(); } catch (e) {}
   }
   function paintRank() {
     const r = me && me.rank; if (!r) return;
@@ -1274,7 +1275,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     const ok = new Set(c.presets); $$('#presetRow [data-pr]').forEach(b => { b.style.display = ok.has(b.dataset.pr) ? 'flex' : 'none'; });
     try { const kb = $('#kindSeg [data-k="cover"]'); if (kb) { kb.style.opacity = c.anim ? '' : '.45'; if (!c.anim && selKind === 'cover') { selKind = 'edit'; paintKind(); } } } catch (e) {}
     $('#homePill').textContent = r.name + (r.unlimited ? '' : ' · ' + me.free_left);
-    if (!me.owner && !me.pro_until) { $('#pPlan').textContent = 'Баланс эдитов'; $('#pPlanSub').textContent = (r.unlimited ? 'Не списываются' : me.free_left) + ' · пополнить в «Пакетах»'; }
+    if ((!me.owner || window.LE_VIEWAS) && !me.pro_until) { $('#pPlan').textContent = 'Баланс эдитов'; $('#pPlanSub').textContent = (r.unlimited ? 'Не списываются' : me.free_left) + ' · пополнить в «Пакетах»'; }
   }
 
   /* ---------- пакеты, оплата, промокод, друзья ---------- */
@@ -1339,7 +1340,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
 
   function paintDaily() {
     const sw = $('#dailySw'); if (!sw || !me) return;
-    const lock = !(me.owner || me.pro_until || (me.rank && me.rank.caps.auto));
+    const lock = !((me.owner && !window.LE_VIEWAS) || me.pro_until || (me.rank && me.rank.caps.auto));
     $('#autoCard').style.opacity = lock ? '.45' : '';
     const A_ = lock ? {} : (me.auto || {});
     sw.style.background = A_.on ? 'var(--acc)' : 'var(--card2)';
@@ -1358,7 +1359,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     catch (e) { toast(e.message); }
   }
   $('#dailyBtn') && ($('#dailyBtn').onclick = async () => {
-    if (!(me.owner || me.pro_until || (me.rank && me.rank.caps.auto))) return toast('Авто-режим открывается с ранга Звезда');
+    if (!((me.owner && !window.LE_VIEWAS) || me.pro_until || (me.rank && me.rank.caps.auto))) return toast('Авто-режим открывается с ранга Звезда');
     const on = !(me.auto || {}).on; await saveAuto({ on });
     toast(on ? 'Авто-режим включён: эдиты придут в бот в выбранное время' : 'Авто-режим выключен');
   });
