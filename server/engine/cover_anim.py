@@ -267,16 +267,7 @@ def render_cover_anim(cover: str, audio: str, out: str, start: float, dur: float
         layer = cv2.warpPerspective(card_rgba, Mp, (W, H), flags=cv2.INTER_LINEAR, borderValue=0)
         if bl > 0.3:
             layer = cv2.GaussianBlur(layer, (0, 0), bl)
-        a = layer[..., 3:4]
-        small = cv2.resize(layer, (W // 4, H // 4), interpolation=cv2.INTER_AREA)
-        sh = cv2.GaussianBlur(small[..., 3], (0, 0), 12)
-        sh = cv2.warpAffine(sh, np.float32([[1, 0, 0], [0, 1, 8]]), (W // 4, H // 4))
-        canvas *= (1 - 0.85 * cv2.resize(sh, (W, H))[..., None])
-        gl = cv2.GaussianBlur(small[..., :3], (0, 0), 22)
-        canvas += cv2.resize(gl, (W, H)) * 0.55 * fl
-        canvas = canvas * (1 - a) + layer[..., :3] * fl
-        del layer, a, small
-
+        # текст лежит под карточкой: при наезде буквы остаются за ней
         out_k = ease_io((t - TO + 0.1) / 0.5)
         ty = (H / 2 - 150) if land else (cy + size / 2 + 170)          # в 16:9 текст по центру справа
         if g1:
@@ -286,6 +277,16 @@ def render_cover_anim(cover: str, audio: str, out: str, start: float, dur: float
             draw_text(canvas, g2, w2, y2, TEXT_T0 + 0.45, max(0.03, stagger * 0.6), 0.3, t, out_k)
         if g3:
             draw_text(canvas, g3, w3, y2 + (sz2 * 1.25 if g2 else 0), TEXT_T0 + 0.9, max(0.03, stagger * 0.6), 0.3, t, out_k)
+
+        a = layer[..., 3:4]
+        small = cv2.resize(layer, (W // 4, H // 4), interpolation=cv2.INTER_AREA)
+        sh = cv2.GaussianBlur(small[..., 3], (0, 0), 12)
+        sh = cv2.warpAffine(sh, np.float32([[1, 0, 0], [0, 1, 8]]), (W // 4, H // 4))
+        canvas *= (1 - 0.85 * cv2.resize(sh, (W, H))[..., None])
+        gl = cv2.GaussianBlur(small[..., :3], (0, 0), 22)
+        canvas += cv2.resize(gl, (W, H)) * 0.55 * fl
+        canvas = canvas * (1 - a) + layer[..., :3] * fl
+        del layer, a, small
 
         lk = sum(bump(t, c, 0.5) for c in FOCUS)
         if lk > 0.01:

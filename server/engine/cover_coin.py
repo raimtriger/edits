@@ -469,20 +469,7 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
         bl = 4 * (1 - ease_out(t / 0.5)) + 2.5 * abs(math.sin(math.radians(ry))) * (1 - ease_out((t - 0.3) / 2.2)) * (t < SPIN_T0 + SPIN_DUR)
         if bl > 0.4:
             layer = cv2.GaussianBlur(layer, (0, 0), bl)
-        a = layer[..., 3:4]
-        sh = cv2.GaussianBlur(cv2.resize(a[..., 0], (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), 8)
-        sh = cv2.warpAffine(sh, np.float32([[1, 0, 0], [0, 1, 7]]), (W // 4, H // 4))
-        canvas *= 1 - 0.5 * cv2.resize(sh, (W, H))[..., None]
-        glow = cv2.GaussianBlur(cv2.resize(layer[..., :3], (W // 4, H // 4)), (0, 0), 16)
-        canvas += cv2.resize(glow, (W, H)) * 0.06
-        canvas = canvas * (1 - a) + layer[..., :3]
-
-        # анаморфный луч через центр карточки на вспышке
-        if fl > 0.02 and fj != 1:
-            gy = np.exp(-(((np.arange(H, dtype=np.float32) - cy) / 5.0) ** 2))
-            gx = np.exp(-(((np.arange(W, dtype=np.float32) - CXC) / 300.0) ** 4))
-            canvas += np.outer(gy, gx)[..., None] * glow_col * (0.7 * fl)
-
+        # текст и иконка лежат ПОД карточкой: когда она наезжает, буквы остаются за ней
         if icon_px is not None:                                 # иконка «дышит»: масштаб и свечение пульсируют
             irgb, ia = icon_px
             ik = ease_out((t - 0.9) / 0.8)
@@ -515,6 +502,20 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
         canvas += cv2.resize(g, (W, H)) * (0.32 + 0.12 * lift)
         tf = 1 - ease_io((t - fin_t) / 0.9)
         canvas = canvas * (1 - tal * tf) + tcol * tf
+
+        a = layer[..., 3:4]
+        sh = cv2.GaussianBlur(cv2.resize(a[..., 0], (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), 8)
+        sh = cv2.warpAffine(sh, np.float32([[1, 0, 0], [0, 1, 7]]), (W // 4, H // 4))
+        canvas *= 1 - 0.5 * cv2.resize(sh, (W, H))[..., None]
+        glow = cv2.GaussianBlur(cv2.resize(layer[..., :3], (W // 4, H // 4)), (0, 0), 16)
+        canvas += cv2.resize(glow, (W, H)) * 0.06
+        canvas = canvas * (1 - a) + layer[..., :3]
+
+        # анаморфный луч через центр карточки на вспышке
+        if fl > 0.02 and fj != 1:
+            gy = np.exp(-(((np.arange(H, dtype=np.float32) - cy) / 5.0) ** 2))
+            gx = np.exp(-(((np.arange(W, dtype=np.float32) - CXC) / 300.0) ** 4))
+            canvas += np.outer(gy, gx)[..., None] * glow_col * (0.7 * fl)
 
         canvas *= vign
         canvas *= (0.4 + 0.6 * min(1, t / 0.2)) * (1 - ease_io((t - (dur - 0.7)) / 0.7))
