@@ -69,7 +69,7 @@ main{flex:1;overflow-y:auto;padding:18px 18px 28px;-webkit-overflow-scrolling:to
 .stylerow::-webkit-scrollbar{display:none}
 .sty{flex:0 0 148px;scroll-snap-align:start;text-align:left;padding:10px;border-radius:16px;background:var(--card);border:1.5px solid transparent;display:flex;flex-direction:column;gap:8px}
 .sty.on{border-color:var(--acc)}
-.sty .th{height:108px;border-radius:10px;background:#101012;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.sty .th{height:200px;border-radius:10px;background:#101012;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .sty .thf{position:relative;border-radius:6px;overflow:hidden;background:#222 center/cover no-repeat}
 .sty .thf::after{content:"";position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:5px;background:var(--cv,#444) center/cover;box-shadow:0 3px 10px #0008}
 .sty .thf video,.sty .thf img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2}
@@ -1825,6 +1825,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
     const st = curStyle(), fm = curFmt(), tr = selTrackObj(), r = fm.w / fm.h, vals = coverFields();
     const box = $('#covPrev'), land = r >= 1.2;
     const pv0 = pvSrc(st.id, fm.id, st.preview);
+    box.style.display = pv0 ? 'none' : '';          // у готовых стилей пример уже играет в карточке — большой блок не нужен
     box.style.aspectRatio = fm.w + '/' + fm.h;
     box.style.width = r < 1 ? 'min(100%,' + (52 * r).toFixed(1) + 'vh)' : (r > 1.2 ? '100%' : 'min(100%,52vh)');
     box.style.setProperty('--cv', tr && tr.cover_url ? `url('${A(tr.cover_url)}')` : 'linear-gradient(135deg,#3b3b8f,#c0527a)');
@@ -1834,8 +1835,8 @@ $('#render').onclick = () => renderEdit().catch(err => {
       : r < 1 ? '<div class="cd" style="left:15%;width:70%;top:17%"></div>' : '<div class="cd" style="left:20%;width:60%;top:9%"></div>';
     const lines = st.needs_lines ? `<div class="ln" style="${land ? 'left:48%;right:6%;top:16%' : 'left:10%;right:10%;top:84%'}"><span style="width:90%"></span><span class="hi" style="width:70%"></span><span style="width:80%"></span></div>` : '';
     if (pv0) {          // готовый пример: настоящий рендер вместо макета
-      box.innerHTML = pvVideo(pv0) + '<span style="position:absolute;left:10px;top:10px;z-index:4;padding:4px 10px;border-radius:999px;background:#000a;color:#fff;font:700 11px var(--body);letter-spacing:.04em">ПРИМЕР</span>';
-      $('#styleDesc').textContent = (st.desc || '') + ' В примере показана демо-обложка, у тебя будет твоя.'; return;
+      box.innerHTML = '';
+      $('#styleDesc').textContent = (st.desc || '') + ' В примере демо-обложка, у тебя будет твоя. Нажми на выбранную карточку ещё раз, чтобы посмотреть пример на весь экран.'; return;
     }
     if (st.id === 'premiere_karaoke' && r < 1) {       // точная миниатюра плеера: обложка справа сверху, подписи, полоска, строки внизу
       const ls = ((tr && tr.lines) || []).filter(l => !l.guess && tr.frag_start != null && l.end > tr.frag_start).slice(0, 4).map(l => l.text);
@@ -1883,7 +1884,15 @@ $('#render').onclick = () => renderEdit().catch(err => {
     }
   }
   $('#fmtRow').onclick = e => { const b = e.target.closest('[data-fm]'); if (!b) return; selFmt = b.dataset.fm; try { localStorage.setItem('le_cfmt', selFmt); } catch (err) {} paintCover(); };
-  $('#styleRow').onclick = e => { const b = e.target.closest('[data-sty]'); if (!b) return; selStyle = b.dataset.sty; try { localStorage.setItem('le_cstyle2', selStyle); } catch (err) {} paintCover(); };
+  function openPv(src) {
+    const o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;z-index:99;background:#000d;display:flex;align-items:center;justify-content:center;padding:16px';
+    o.innerHTML = `<video src="${esc(src)}?v=1211" autoplay muted loop playsinline controls style="max-width:100%;max-height:100%;border-radius:14px"></video>`;
+    o.onclick = () => o.remove(); document.body.appendChild(o);
+  }
+  $('#styleRow').onclick = e => { const b = e.target.closest('[data-sty]'); if (!b) return;
+    if (b.dataset.sty === selStyle) { const src = pvSrc(selStyle, curFmt().id, (curStyle() || {}).preview); if (src) return openPv(src); }
+    selStyle = b.dataset.sty; try { localStorage.setItem('le_cstyle2', selStyle); } catch (err) {} paintCover(); };
   $('#fieldsBox').oninput = e => { const i = e.target.closest('[data-f]'); if (i) { covVals[i.dataset.f] = i.value; paintPrev(); } };
   $('#kindSeg').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; if (b.dataset.k === 'cover' && me && me.rank && !me.rank.caps.anim) return toast('Анимации и караоке открываются с ранга Автор'); selKind = b.dataset.k; paintKind(); };
 
