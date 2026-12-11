@@ -354,7 +354,7 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines):
         # карточка: залёт -> дыхание + удары
         u = ease_out(t / INTRO)
         breathe = 1 + 0.032 * math.sin(TAU * t / 3.4) + 0.008 * math.sin(TAU * t / 1.3)
-        size = CP * lerp(1.95, 1.0, u) * breathe * (1 + sc_)
+        size = CP * lerp(1.3, 1.0, u) * breathe * (1 + sc_)
         cy = lerp(H * 0.56, card_cy, u) + yo_ + 9 * math.sin(TAU * t / 3.3) * u
         sway = ease_io((t - INTRO) / 1.2)
         rx = lerp(13, 0, u) + 4.0 * math.sin(TAU * t / 5.3) * sway
@@ -362,7 +362,7 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines):
         rz = lerp(-9, 0, u) + ang_ + 1.3 * math.sin(TAU * t / 6.7) * sway
         Mp = cv2.getPerspectiveTransform(src_pts, _project(W / 2, cy, size, rx, ry, rz))
         layer = cv2.warpPerspective(PAD, Mp, (W, H), flags=cv2.INTER_LINEAR, borderValue=0)
-        bl = 15 * (1 - ease_out(t / 1.0))
+        bl = 3 * (1 - ease_out(t / 0.5))
         if bl > 0.4:
             layer = cv2.GaussianBlur(layer, (0, 0), bl)
         a = layer[..., 3:4]
@@ -379,7 +379,7 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines):
         canvas += cv2.resize(glow, (W, H)) * (0.30 + 0.12 * lift)
         canvas = canvas * (1 - tal) + tcol
 
-        canvas *= (0.4 + 0.6 * min(1, t / 0.25)) * (1 - ease_io((t - (dur - 0.7)) / 0.7))
+        canvas *= (0.85 + 0.15 * min(1, t / 0.2)) * (1 - ease_io((t - (dur - 0.7)) / 0.7))
         canvas += rng.normal(0, 0.012, (H, W, 1)).astype(np.float32)
         return (np.clip(canvas, 0, 1) * 255).astype(np.uint8)
 

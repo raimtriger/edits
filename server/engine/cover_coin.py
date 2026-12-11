@@ -115,7 +115,7 @@ def _make_metal_back(card_rgb, mask, pad, CP):
     # рельеф: светлое — выше; фаска по краю — из расстояния до границы
     dist = cv2.distanceTransform((mask[..., 0] > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
     bev = np.clip(dist / 11.0, 0, 1)
-    height = lum * 2.2 + _smooth(bev) * 8.0
+    height = cv2.GaussianBlur(mask[..., 0], (0, 0), 9.0) * 7.0
     gx = cv2.Sobel(height, cv2.CV_32F, 1, 0, ksize=3) / 8.0
     gy = cv2.Sobel(height, cv2.CV_32F, 0, 1, ksize=3) / 8.0
     k = 1.0
@@ -127,9 +127,8 @@ def _make_metal_back(card_rgb, mask, pad, CP):
     cm = card_rgb / (lum[..., None] + 0.08)
     cm = cv2.GaussianBlur(np.clip(cm, 0, 2.2), (0, 0), 6)
     cm = cm / (cm.max(2, keepdims=True) + 1e-6)
-    alb = silver * (0.88 + 0.12 * cm)
-    alb = alb * (0.72 + 0.5 * np.clip(lum, 0, 1))[..., None]
-    # сатиновая «шлифовка» поперёк
+    alb = silver * np.ones((CARD, CARD, 1), np.float32)
+        # сатиновая «шлифовка» поперёк
     rs = np.random.default_rng(3)
     br = rs.standard_normal((CARD, CARD)).astype(np.float32)
     br = cv2.GaussianBlur(br, (0, 0), sigmaX=70, sigmaY=2.5)
@@ -147,22 +146,22 @@ def _make_metal_back(card_rgb, mask, pad, CP):
         y2 = cb * y1 - sb * z1
         z2 = sb * y1 + cb * z1
         # отражение взгляда V=(0,0,1): R = 2 z n - V
-        Rx = 2 * z2 * x2 + 0.006 * br
+        Rx = 2 * z2 * x2 + 0.011 * br
         Ry = 2 * z2 * y2 + 0.004 * br
         Rz = 2 * z2 * z2 - 1
         up = Ry * -1.0                                   # +вверх на экране
         # студийное окружение: мягкий верхний свет, боксы по бокам, тёмный горизонт
         env = 0.10 + 0.34 * _smooth(0.5 + 0.5 * up) * _smooth(0.4 + Rz * 1.2)
-        key = _smooth((0.55 - np.abs(Rx + 0.45)) / 0.25) * _smooth((0.55 - np.abs(up - 0.45)) / 0.3)
-        rim = _smooth((0.16 - np.abs(Rx - 0.80)) / 0.12) * _smooth((0.9 - np.abs(up)) / 0.4)
-        strip = _smooth((0.07 - np.abs(Rx + 0.05 + 0.1 * up)) / 0.05) * _smooth((0.95 - np.abs(up)) / 0.3) * 0.5
-        env = env + 1.15 * key + 0.9 * rim + strip
+        key = _smooth((1.0 - np.abs(Rx + 0.45)) / 0.8) * _smooth((1.4 - np.abs(up - 0.3)) / 1.0)
+        rim = _smooth((0.55 - np.abs(Rx - 0.85)) / 0.45) * _smooth((1.2 - np.abs(up)) / 0.8)
+        strip = _smooth((0.12 - np.abs(Rx + 0.05 + 0.1 * up)) / 0.1) * 0.35
+        env = 0.12 + 0.22 * env + 0.75 * key + 0.55 * rim + strip
         env *= 0.45 + 0.55 * _smooth(0.5 + Rz * 2.0)     # скользящие отражения темнеют, но не в ноль
         out = alb * env[..., None]
         out += 0.06 * np.clip(env, 0, 1.6)[..., None]
-        sp = np.exp(-((Rx + 0.4) ** 2 + (up - 0.5) ** 2) / 0.006) * 1.4    # точечный блик
+        sp = np.exp(-((Rx + 0.4) ** 2 + (up - 0.5) ** 2) / 0.03) * 0.35    # точечный блик
         out += sp[..., None] * np.float32([1.0, 0.98, 0.95])
-        full[pad:pad + CARD, pad:pad + CARD, :3] = np.clip(out, 0, 1.5)
+        full[pad:pad + CARD, pad:pad + CARD, :3] = np.clip(out, 0, 1.5) * mask
         full[pad:pad + CARD, pad:pad + CARD, 3:] = mask
         return full
 
@@ -430,7 +429,7 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
         # карточка: залёт -> дыхание + удары; контур светится, по нему бежит комета, по картинке проходит блик
         u = ease_out(t / 0.9)
         zf = 1.0 + 1.15 * min(1.0, max(0.0, (t - fin_t) / FIN_DUR)) ** 2.3          # финал: наезжает на зрителя
-        size = CP * lerp(1.95, 1.0, u) * (1 + sc_) * (1 + 0.012 * breath) * zf
+        size = CP * lerp(1.45, 1.0, u) * (1 + sc_) * (1 + 0.012 * breath) * zf
         cy = lerp(H * 0.52, card_cy0, u) + yo_
         fl_on = ease_io((t - 1.5) / 1.5) * (1 - ease_io((t - fin_t) / 1.0))      # парение включается после посадки, в финале не мешает
         ry = spin_angle(t) + ang_ + 5.5 * math.sin(TAU * t / 6.3) * fl_on
@@ -468,7 +467,7 @@ def render(*, cover, audio, out, start, dur, font_path, fmt, fields, lines, icon
 
         Mp = cv2.getPerspectiveTransform(src_pts, _project(W / 2 + sway_x, cy + sway_y, size, rx, ry, rz, f=1700.0))
         layer = cv2.warpPerspective(layer_src, Mp, (W, H), flags=cv2.INTER_LINEAR, borderValue=0)
-        bl = 14 * (1 - ease_out(t / 0.7)) + 2.5 * abs(math.sin(math.radians(ry))) * (1 - ease_out((t - 0.3) / 2.2)) * (t < SPIN_T0 + SPIN_DUR)
+        bl = 4 * (1 - ease_out(t / 0.5)) + 2.5 * abs(math.sin(math.radians(ry))) * (1 - ease_out((t - 0.3) / 2.2)) * (t < SPIN_T0 + SPIN_DUR)
         if bl > 0.4:
             layer = cv2.GaussianBlur(layer, (0, 0), bl)
         a = layer[..., 3:4]
