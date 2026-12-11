@@ -713,12 +713,13 @@ nav button{height:62px}
     <div class="row" style="gap:10px"><div class="seg" id="mtBeats" style="flex:1;grid-template-columns:repeat(4,1fr)"><button data-b="2">2</button><button data-b="3">3</button><button class="on" data-b="4">4</button><button data-b="6">6</button></div><button class="btn acc" id="mtGo" style="width:110px">▶ Старт</button></div>
   </div>
   <div class="card" style="display:flex;flex-direction:column;gap:10px">
-    <span class="lbl" style="margin:0">Конвертер WAV в MP3</span>
+    <span class="lbl" style="margin:0" id="cvTitle">Конвертер аудио</span>
+    <div class="seg" id="cvFmt" style="grid-template-columns:1fr 1fr"><button class="on" data-f="mp3">WAV → MP3</button><button data-f="wav">MP3 → WAV</button></div>
     <label class="btn dark" style="height:52px;cursor:pointer;position:relative;overflow:hidden" id="cvPick">Выбрать аудиофайл<input id="cvFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac,.aif,.aiff" style="position:absolute;inset:0;opacity:0;width:100%;height:100%"></label>
     <div class="seg" id="cvKbps" style="grid-template-columns:repeat(3,1fr)"><button data-k="128">128</button><button class="on" data-k="192">192</button><button data-k="320">320 кбит/с</button></div>
     <span class="mute" id="cvMsg" style="font-size:12px">Всё считается на телефоне, файл никуда не уходит.</span>
     <div style="height:6px;background:var(--card2);display:none" id="cvBarW"><div id="cvBar" style="height:100%;width:0;background:var(--acc)"></div></div>
-    <button class="btn acc" id="cvSave" style="display:none">Сохранить MP3</button>
+    <button class="btn acc" id="cvSave" style="display:none">Сохранить файл</button>
   </div>
   <a class="card" href="https://tap-app.ru" id="tapPromo" style="display:flex;flex-direction:column;gap:4px;text-decoration:none;color:inherit"><b style="font-size:15px">Больше инструментов в TAP APP</b><span class="mute" style="font-size:13px">Реверс аудио, ритм-машина, конвертеры, QR, сжать фото и ещё около 30 штук. Бесплатно: tap-app.ru</span></a>
 </section>
@@ -2558,26 +2559,41 @@ $('#render').onclick = () => renderEdit().catch(err => {
   window.addEventListener('hashchange', stop);
   document.addEventListener('click', e => { const g = e.target.closest('[data-go],[data-back]'); if (g && mt.on && g.dataset.go !== 'tools') stop(); });
   // конвертер: lamejs лежит у нас же (без CDN, чтобы не зависеть от блокировок)
-  let cvKbps = 192, cvOut = null, lameP = null;
+  let cvKbps = 192, cvOut = null, lameP = null, cvFmt = 'mp3', cvSrc = null;
   const loadLame = () => lameP || (lameP = new Promise((res, rej) => { if (window.lamejs) return res(); const sc = document.createElement('script'); sc.src = 'tools/lame.min.js?v=1'; sc.onload = () => window.lamejs ? res() : rej(); sc.onerror = rej; document.head.appendChild(sc); }).catch(e => { lameP = null; throw e; }));
-  $('#cvKbps').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; cvKbps = +b.dataset.k; document.querySelectorAll('#cvKbps button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('#cvKbps').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; cvKbps = +b.dataset.k; document.querySelectorAll('#cvKbps button').forEach(x => x.classList.toggle('on', x === b)); if (cvSrc) cvRun(cvSrc); };
+  $('#cvFmt').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; cvFmt = b.dataset.f; document.querySelectorAll('#cvFmt button').forEach(x => x.classList.toggle('on', x === b)); $('#cvKbps').style.display = cvFmt === 'mp3' ? 'grid' : 'none'; if (cvSrc) cvRun(cvSrc); };
   const f16 = x => x <= -1 ? -32768 : x >= 1 ? 32767 : Math.round(x * 32767);
-  $('#cvFile').onchange = async e => {
-    const f = e.target.files[0]; if (!f) return; cvOut = null; $('#cvSave').style.display = 'none';
+  $('#cvFile').onchange = e => { const f = e.target.files[0]; if (f) { cvSrc = f; cvRun(f); } e.target.value = ''; };
+  let cvBusy = 0;
+  async function cvRun(f) {
+    const my = ++cvBusy; cvOut = null; $('#cvSave').style.display = 'none';
     const msg = $('#cvMsg'), bw = $('#cvBarW'), bar = $('#cvBar');
     if (f.size > 120 * 1048576) { msg.textContent = 'Файл больше 120 МБ, возьми поменьше'; return; }
+    $('#cvSave').style.display = 'none';
     try {
       msg.textContent = 'Читаю файл…'; bw.style.display = 'block'; bar.style.width = '0';
       const buf = await new Promise((res, rej) => { const C = window.AudioContext || window.webkitAudioContext, c = new C(); f.arrayBuffer().then(ab => c.decodeAudioData(ab, res, rej)); });
-      await loadLame();
       const sr = buf.sampleRate, n = buf.length, nch = buf.numberOfChannels > 1 ? 2 : 1, A = buf.getChannelData(0), B = nch === 2 ? buf.getChannelData(1) : A;
+      const base = f.name.replace(/\.[^.]+$/, '') || 'audio';
+      if (cvFmt === 'wav') {
+        msg.textContent = 'Собираю WAV…';
+        const data = n * nch * 2, ab = new ArrayBuffer(44 + data), v = new DataView(ab), str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+        str(0, 'RIFF'); v.setUint32(4, 36 + data, true); str(8, 'WAVE'); str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, nch, true);
+        v.setUint32(24, sr, true); v.setUint32(28, sr * nch * 2, true); v.setUint16(32, nch * 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, data, true);
+        let o = 44;
+        for (let s0 = 0; s0 < n;) { const e3 = Math.min(n, s0 + 65536); for (let i = s0; i < e3; i++) { v.setInt16(o, f16(A[i]), true); o += 2; if (nch === 2) { v.setInt16(o, f16(B[i]), true); o += 2; } } s0 = e3; bar.style.width = Math.round(s0 / n * 100) + '%'; await new Promise(r2 => setTimeout(r2, 0)); if (my !== cvBusy) return; }
+        cvOut = new File([ab], base + '.wav', { type: 'audio/wav' });
+        msg.textContent = 'Готово: ' + cvOut.name + ' · ' + (cvOut.size / 1048576).toFixed(1) + ' МБ'; $('#cvSave').style.display = 'flex'; return;
+      }
+      await loadLame();
       const enc = new lamejs.Mp3Encoder(nch, sr, cvKbps), CH = 1152 * 40, parts = [];
       msg.textContent = 'Кодирую в MP3…';
       for (let s = 0; s < n; s += CH) {
         const e2 = Math.min(n, s + CH), l = new Int16Array(e2 - s), r = nch === 2 ? new Int16Array(e2 - s) : null;
         for (let i = s, k = 0; i < e2; i++, k++) { l[k] = f16(A[i]); if (r) r[k] = f16(B[i]); }
         const o = nch === 2 ? enc.encodeBuffer(l, r) : enc.encodeBuffer(l); if (o.length) parts.push(o);
-        bar.style.width = Math.round(s / n * 100) + '%'; await new Promise(r2 => setTimeout(r2, 0));
+        bar.style.width = Math.round(s / n * 100) + '%'; await new Promise(r2 => setTimeout(r2, 0)); if (my !== cvBusy) return;
       }
       const fin = enc.flush(); if (fin.length) parts.push(fin);
       bar.style.width = '100%';
