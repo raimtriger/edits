@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import hashlib
 import hmac
 import json
@@ -92,8 +93,22 @@ class Bot:
                 os.unlink(out)
         return best
 
+    @staticmethod
+    def _video_size(path: str) -> tuple[int, int]:
+        """Реальные ширина и высота ролика (для 16:9 и 1:1 нельзя слать 1080x1920, Telegram растянет картинку)."""
+        try:
+            r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                                "-of", "csv=p=0", path], capture_output=True, text=True, timeout=15)
+            w, h = (int(x) for x in r.stdout.strip().split(",")[:2])
+            if w > 0 and h > 0:
+                return w, h
+        except Exception:
+            pass
+        return 1080, 1920
+
     def send_video(self, chat_id: int, path: str, caption: str = ""):
         poster = self.poster_frame(path)
+        vw, vh = self._video_size(path)
         try:
             with open(path, "rb") as f:
                 files = {"video": ("edit.mp4", f, "video/mp4")}
@@ -101,7 +116,7 @@ class Bot:
                     files["thumbnail"] = ("cover.jpg", open(poster, "rb"), "image/jpeg")
                 r = httpx.post(f"{self.base}/sendVideo",
                                data={"chat_id": str(chat_id), "caption": caption, "supports_streaming": "true",
-                                     "width": "1080", "height": "1920"},
+                                     "width": str(vw), "height": str(vh)},
                                files=files, timeout=180)
             return r.json()
         except Exception as e:
