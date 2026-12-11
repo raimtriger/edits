@@ -68,14 +68,6 @@ STYLES = [
      "desc": "Огромные строки песни на весь экран, как в клипе: текущая белая, соседние тускнеют. Сверху маленькая обложка с названием и артистом. Время строк берётся из трека само.",
      "fields": ["title", "artist"], "needs_lines": True, "preview": None,
      "formats": {"9x16": "ready", "16x9": "ready", "1x1": "soon"}},
-    {"id": "premiere_countdown", "title": "Отсчёт", "tag": "Премьера",
-     "desc": "Обратный отсчёт до релиза: дата крупно, обложка проявляется к нулю.",
-     "fields": ["caption", "date"], "needs_lines": False, "preview": None,
-     "formats": {"9x16": "soon", "16x9": "soon", "1x1": "soon"}},
-    {"id": "premiere_minimal", "title": "Минимал", "tag": "Премьера",
-     "desc": "Спокойный медленный наезд на обложку, название и артист тонкой строкой.",
-     "fields": ["title", "artist"], "needs_lines": False, "preview": None,
-     "formats": {"16x9": "soon", "9x16": "soon", "1x1": "soon"}},
 ]
 STYLE_BY_ID = {s["id"]: s for s in STYLES}
 
