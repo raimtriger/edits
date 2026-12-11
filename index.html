@@ -293,6 +293,7 @@ nav button{height:62px}
     <button class="btn dark" data-go="studio" style="height:52px">Студия: шрифт, цвет, анимация</button>
     <button class="btn dark" data-go="lip" style="height:52px">Склейка роликов (тест)</button>
   </div>
+  <button class="btn dark" data-go="tools" style="height:52px;margin-top:10px;width:100%">Инструменты: темп, метроном, тюнер</button>
 </section>
 
 <!-- СЕГОДНЯ -->
@@ -697,6 +698,30 @@ nav button{height:62px}
   </div>
 </section>
 
+<section class="screen" data-s="tools">
+  <div class="h1">Инструменты</div>
+  <span class="mute">Три штуки, которые артисту нужны каждый день. Работают прямо здесь, без загрузок.</span>
+  <div class="card" style="display:flex;flex-direction:column;gap:12px;align-items:center">
+    <span class="lbl" style="margin:0;align-self:flex-start">Темп трека (тап)</span>
+    <button class="btn acc" id="bpmTap" style="width:100%;height:120px;flex-direction:column;gap:4px"><b id="bpmNum" style="font-family:var(--display);font-size:44px;line-height:1">—</b><span id="bpmSub" style="font-size:12px;font-weight:600;opacity:.8">Жми в такт, считаю по последним ударам</span></button>
+    <span class="mute" id="bpmHalf" style="font-size:12px"></span>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:12px">
+    <span class="lbl" style="margin:0">Метроном</span>
+    <div class="row" style="justify-content:space-between;align-items:center;gap:10px"><button class="btn dark" id="mtMinus" style="width:56px;height:52px">−</button><b id="mtBpm" style="font-family:var(--display);font-size:38px">100</b><button class="btn dark" id="mtPlus" style="width:56px;height:52px">+</button></div>
+    <input type="range" id="mtRange" min="40" max="220" value="100">
+    <div class="row" style="gap:10px"><div class="seg" id="mtBeats" style="flex:1;grid-template-columns:repeat(4,1fr)"><button data-b="2">2</button><button data-b="3">3</button><button class="on" data-b="4">4</button><button data-b="6">6</button></div><button class="btn acc" id="mtGo" style="width:110px">▶ Старт</button></div>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px;align-items:center">
+    <span class="lbl" style="margin:0;align-self:flex-start">Тюнер (голос и инструменты)</span>
+    <b id="tnNote" style="font-family:var(--display);font-size:64px;line-height:1">—</b>
+    <div style="position:relative;width:100%;height:10px;background:var(--card2);border:2px solid #111"><i id="tnNeedle" style="position:absolute;top:-6px;left:50%;width:4px;height:18px;background:#E5322D;transform:translateX(-50%)"></i><i style="position:absolute;top:-6px;left:calc(50% - 1px);width:2px;height:18px;background:#111;opacity:.3"></i></div>
+    <span class="mute" id="tnInfo" style="font-size:12px">Нажми и спой или сыграй ноту</span>
+    <button class="btn dark" id="tnGo" style="width:100%">🎤 Включить микрофон</button>
+  </div>
+  <a class="card" href="https://tap-app.ru" id="tapPromo" style="display:flex;flex-direction:column;gap:4px;text-decoration:none;color:inherit"><b style="font-size:15px">Больше инструментов в TAP APP</b><span class="mute" style="font-size:13px">Реверс аудио, ритм-машина, конвертеры, QR, сжать фото и ещё около 30 штук. Бесплатно: tap-app.ru</span></a>
+</section>
+
 </main>
 <div id="pv" style="display:none;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.92);flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px">
   <video id="pvVid" playsinline muted loop autoplay style="max-height:72vh;max-width:100%;aspect-ratio:9/16;border-radius:14px;background:#000"></video>
@@ -769,7 +794,7 @@ const API_BASE = ['app.ludusedits.ru', 'api.duddl.ru', 'localhost', '127.0.0.1']
 const A = p => /^(https?:|blob:|data:)/.test(p) ? p : API_BASE + p;
 
 /* ---------- навигация ---------- */
-const navMap = { home: 'start', lip: 'studio', lines: 'tracks', process: 'tracks', make: 'studio', pack: 'tracks', plans: 'profile', fan: 'profile' };
+const navMap = { home: 'start', tools: 'start', lip: 'studio', lines: 'tracks', process: 'tracks', make: 'studio', pack: 'tracks', plans: 'profile', fan: 'profile' };
 const navStack = [];
 function goBack(fallback) {
   let prev; do { prev = navStack.pop(); } while (prev && (prev === 'process' || prev === (document.querySelector('.screen.on') || {}).dataset?.s));
@@ -2492,6 +2517,70 @@ $('#render').onclick = () => renderEdit().catch(err => {
     busy = false; $('#joinGo').disabled = false;
   };
   draw();
+})();
+
+/* ---------- инструменты артиста: BPM-тап, метроном, тюнер (из TAP APP) ---------- */
+(() => {
+  const $ = (s) => document.querySelector(s);
+  if (!$('#bpmTap')) return;
+  let taps = [];
+  $('#bpmTap').onclick = () => {
+    const n = performance.now();
+    if (taps.length && n - taps[taps.length - 1] > 2500) taps = [];
+    taps.push(n); taps = taps.slice(-9);
+    try { navigator.vibrate && navigator.vibrate(8); } catch (e) {}
+    if (taps.length < 2) { $('#bpmNum').textContent = '…'; return; }
+    const bpm = 60000 / ((taps[taps.length - 1] - taps[0]) / (taps.length - 1));
+    $('#bpmNum').textContent = Math.round(bpm);
+    $('#bpmSub').textContent = 'ударов: ' + taps.length + ' · точнее с каждым';
+    $('#bpmHalf').textContent = 'В два раза медленнее: ' + Math.round(bpm / 2) + ' · быстрее: ' + Math.round(bpm * 2);
+  };
+  let ctx = null;
+  const ac = () => ctx || (ctx = new (window.AudioContext || window.webkitAudioContext)());
+  let mt = { bpm: 100, beats: 4, on: false, next: 0, i: 0, timer: 0 };
+  const setBpm = v => { mt.bpm = Math.max(40, Math.min(220, v | 0)); $('#mtBpm').textContent = mt.bpm; $('#mtRange').value = mt.bpm; };
+  const click = (t, accent) => { const c = ac(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = accent ? 1500 : 1000; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(accent ? 0.9 : 0.5, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.07); };
+  const sched = () => { const c = ac(); while (mt.next < c.currentTime + 0.12) { click(mt.next, mt.i % mt.beats === 0); mt.next += 60 / mt.bpm; mt.i++; } };
+  const stop = () => { mt.on = false; clearInterval(mt.timer); $('#mtGo').textContent = '▶ Старт'; };
+  $('#mtGo').onclick = () => { if (mt.on) return stop(); const c = ac(); if (c.state === 'suspended') c.resume(); mt.on = true; mt.i = 0; mt.next = c.currentTime + 0.05; mt.timer = setInterval(sched, 25); sched(); $('#mtGo').textContent = '■ Стоп'; };
+  $('#mtMinus').onclick = () => setBpm(mt.bpm - 1); $('#mtPlus').onclick = () => setBpm(mt.bpm + 1);
+  $('#mtRange').oninput = e => setBpm(+e.target.value);
+  $('#mtBeats').onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; mt.beats = +b.dataset.b; mt.i = 0; document.querySelectorAll('#mtBeats button').forEach(x => x.classList.toggle('on', x === b)); };
+  window.addEventListener('hashchange', stop);
+  document.addEventListener('click', e => { const g = e.target.closest('[data-go],[data-back]'); if (g && mt.on && g.dataset.go !== 'tools') stop(); });
+  // тюнер: автокорреляция
+  const NN = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+  let tn = null;
+  function pitch(buf, sr) {
+    let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / buf.length); if (rms < 0.01) return -1;
+    const min = Math.floor(sr / 1000), max = Math.floor(sr / 70); let best = -1, bc = 0;
+    const c = new Float32Array(max + 1);
+    for (let lag = min; lag <= max; lag++) { let s = 0; for (let i = 0; i < buf.length - lag; i++) s += buf[i] * buf[i + lag]; c[lag] = s; }
+    let peak = 0; for (let lag = min; lag <= max; lag++) if (c[lag] > peak) peak = c[lag];
+    for (let lag = min + 1; lag < max; lag++) if (c[lag] > c[lag - 1] && c[lag] >= c[lag + 1] && c[lag] > 0.85 * peak) { best = lag; break; }   // первый сильный пик, не октава ниже
+    if (best < 0) return -1;
+    const a = c[best - 1], b = c[best], d = c[best + 1], sh = (a - d) / (2 * (a - 2 * b + d) || 1);
+    return sr / (best + sh);
+  }
+  $('#tnGo').onclick = async () => {
+    if (tn) { tn.stream.getTracks().forEach(t => t.stop()); clearInterval(tn.timer); tn = null; $('#tnGo').textContent = '🎤 Включить микрофон'; $('#tnNote').textContent = '—'; return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const c = ac(); if (c.state === 'suspended') c.resume();
+      const an = c.createAnalyser(); an.fftSize = 4096; c.createMediaStreamSource(stream).connect(an);
+      const buf = new Float32Array(an.fftSize); let sm = 0;
+      tn = { stream, timer: setInterval(() => {
+        an.getFloatTimeDomainData(buf); const f = pitch(buf, c.sampleRate);
+        if (f < 0) { $('#tnInfo').textContent = 'Слушаю…'; return; }
+        const m = 69 + 12 * Math.log2(f / 440), r = Math.round(m), cents = Math.round((m - r) * 100); sm = sm * 0.5 + cents * 0.5;
+        $('#tnNote').textContent = NN[((r % 12) + 12) % 12] + Math.floor(r / 12 - 1);
+        $('#tnNeedle').style.left = (50 + Math.max(-50, Math.min(50, sm))) + '%';
+        $('#tnInfo').textContent = Math.round(f) + ' Гц · ' + (Math.abs(cents) < 6 ? 'строй' : cents > 0 ? 'выше на ' + cents : 'ниже на ' + (-cents)) + ' центов';
+      }, 90) };
+      $('#tnGo').textContent = '■ Выключить микрофон';
+    } catch (e) { $('#tnInfo').textContent = 'Нет доступа к микрофону. Разреши его в настройках Telegram или браузера'; }
+  };
+  $('#tapPromo').onclick = e => { e.preventDefault(); try { if (window.Telegram && Telegram.WebApp && Telegram.WebApp.openLink) return Telegram.WebApp.openLink('https://tap-app.ru'); } catch (er) {} window.open('https://tap-app.ru', '_blank'); };
 })();
 </script>
 </body>
