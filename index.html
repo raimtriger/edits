@@ -293,7 +293,7 @@ nav button{height:62px}
     <button class="btn dark" data-go="studio" style="height:52px">Студия: шрифт, цвет, анимация</button>
     <button class="btn dark" data-go="lip" style="height:52px">Склейка роликов (тест)</button>
   </div>
-  <button class="btn dark" data-go="tools" style="height:52px;margin-top:10px;width:100%">Инструменты: темп, метроном, тюнер</button>
+  <button class="btn dark" data-go="tools" style="height:52px;margin-top:10px;width:100%">Инструменты: темп, метроном, конвертер</button>
 </section>
 
 <!-- СЕГОДНЯ -->
@@ -702,7 +702,7 @@ nav button{height:62px}
   <div class="h1">Инструменты</div>
   <span class="mute">Три штуки, которые артисту нужны каждый день. Работают прямо здесь, без загрузок.</span>
   <div class="card" style="display:flex;flex-direction:column;gap:12px;align-items:center">
-    <span class="lbl" style="margin:0;align-self:flex-start">Темп трека (тап)</span>
+    <div class="row" style="justify-content:space-between;align-items:center;align-self:stretch"><span class="lbl" style="margin:0">Темп трека (тап)</span><button class="chip" id="bpmReset" style="display:none">Сброс</button></div>
     <button class="btn acc" id="bpmTap" style="width:100%;height:120px;flex-direction:column;gap:4px"><b id="bpmNum" style="font-family:var(--display);font-size:44px;line-height:1">—</b><span id="bpmSub" style="font-size:12px;font-weight:600;opacity:.8">Жми в такт, считаю по последним ударам</span></button>
     <span class="mute" id="bpmHalf" style="font-size:12px"></span>
   </div>
@@ -712,12 +712,13 @@ nav button{height:62px}
     <input type="range" id="mtRange" min="40" max="220" value="100">
     <div class="row" style="gap:10px"><div class="seg" id="mtBeats" style="flex:1;grid-template-columns:repeat(4,1fr)"><button data-b="2">2</button><button data-b="3">3</button><button class="on" data-b="4">4</button><button data-b="6">6</button></div><button class="btn acc" id="mtGo" style="width:110px">▶ Старт</button></div>
   </div>
-  <div class="card" style="display:flex;flex-direction:column;gap:10px;align-items:center">
-    <span class="lbl" style="margin:0;align-self:flex-start">Тюнер (голос и инструменты)</span>
-    <b id="tnNote" style="font-family:var(--display);font-size:64px;line-height:1">—</b>
-    <div style="position:relative;width:100%;height:10px;background:var(--card2);border:2px solid #111"><i id="tnNeedle" style="position:absolute;top:-6px;left:50%;width:4px;height:18px;background:#E5322D;transform:translateX(-50%)"></i><i style="position:absolute;top:-6px;left:calc(50% - 1px);width:2px;height:18px;background:#111;opacity:.3"></i></div>
-    <span class="mute" id="tnInfo" style="font-size:12px">Нажми и спой или сыграй ноту</span>
-    <button class="btn dark" id="tnGo" style="width:100%">🎤 Включить микрофон</button>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <span class="lbl" style="margin:0">Конвертер WAV в MP3</span>
+    <label class="btn dark" style="height:52px;cursor:pointer;position:relative;overflow:hidden" id="cvPick">Выбрать аудиофайл<input id="cvFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac,.aif,.aiff" style="position:absolute;inset:0;opacity:0;width:100%;height:100%"></label>
+    <div class="seg" id="cvKbps" style="grid-template-columns:repeat(3,1fr)"><button data-k="128">128</button><button class="on" data-k="192">192</button><button data-k="320">320 кбит/с</button></div>
+    <span class="mute" id="cvMsg" style="font-size:12px">Всё считается на телефоне, файл никуда не уходит.</span>
+    <div style="height:6px;background:var(--card2);display:none" id="cvBarW"><div id="cvBar" style="height:100%;width:0;background:var(--acc)"></div></div>
+    <button class="btn acc" id="cvSave" style="display:none">Сохранить MP3</button>
   </div>
   <a class="card" href="https://tap-app.ru" id="tapPromo" style="display:flex;flex-direction:column;gap:4px;text-decoration:none;color:inherit"><b style="font-size:15px">Больше инструментов в TAP APP</b><span class="mute" style="font-size:13px">Реверс аудио, ритм-машина, конвертеры, QR, сжать фото и ещё около 30 штук. Бесплатно: tap-app.ru</span></a>
 </section>
@@ -2524,10 +2525,16 @@ $('#render').onclick = () => renderEdit().catch(err => {
   const $ = (s) => document.querySelector(s);
   if (!$('#bpmTap')) return;
   let taps = [];
+  let clickBuf = null, clickLoading = false;
+  const loadClick = () => { if (clickBuf || clickLoading) return; clickLoading = true; fetch('tools/click.mp3').then(r => r.arrayBuffer()).then(ab => new Promise((res, rej) => ac().decodeAudioData(ab, res, rej))).then(b => { clickBuf = b; }).catch(() => {}); };
+  const tapSound = () => { try { const c = ac(); if (c.state === 'suspended') c.resume(); if (clickBuf) { const s = c.createBufferSource(); s.buffer = clickBuf; s.connect(c.destination); s.start(0); } else { click(c.currentTime, false); loadClick(); } } catch (e) {} };
+  const bpmReset = () => { taps = []; $('#bpmNum').textContent = '—'; $('#bpmSub').textContent = 'Жми в такт, считаю по последним ударам'; $('#bpmHalf').textContent = ''; $('#bpmReset').style.display = 'none'; };
+  $('#bpmReset').onclick = bpmReset;
   $('#bpmTap').onclick = () => {
+    tapSound(); $('#bpmReset').style.display = '';
     const n = performance.now();
     if (taps.length && n - taps[taps.length - 1] > 2500) taps = [];
-    taps.push(n); taps = taps.slice(-9);
+    taps.push(n); taps = taps.slice(-16);
     try { navigator.vibrate && navigator.vibrate(8); } catch (e) {}
     if (taps.length < 2) { $('#bpmNum').textContent = '…'; return; }
     const bpm = 60000 / ((taps[taps.length - 1] - taps[0]) / (taps.length - 1));
@@ -2548,37 +2555,39 @@ $('#render').onclick = () => renderEdit().catch(err => {
   $('#mtBeats').onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; mt.beats = +b.dataset.b; mt.i = 0; document.querySelectorAll('#mtBeats button').forEach(x => x.classList.toggle('on', x === b)); };
   window.addEventListener('hashchange', stop);
   document.addEventListener('click', e => { const g = e.target.closest('[data-go],[data-back]'); if (g && mt.on && g.dataset.go !== 'tools') stop(); });
-  // тюнер: автокорреляция
-  const NN = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
-  let tn = null;
-  function pitch(buf, sr) {
-    let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / buf.length); if (rms < 0.01) return -1;
-    const min = Math.floor(sr / 1000), max = Math.floor(sr / 70); let best = -1, bc = 0;
-    const c = new Float32Array(max + 1);
-    for (let lag = min; lag <= max; lag++) { let s = 0; for (let i = 0; i < buf.length - lag; i++) s += buf[i] * buf[i + lag]; c[lag] = s; }
-    let peak = 0; for (let lag = min; lag <= max; lag++) if (c[lag] > peak) peak = c[lag];
-    for (let lag = min + 1; lag < max; lag++) if (c[lag] > c[lag - 1] && c[lag] >= c[lag + 1] && c[lag] > 0.85 * peak) { best = lag; break; }   // первый сильный пик, не октава ниже
-    if (best < 0) return -1;
-    const a = c[best - 1], b = c[best], d = c[best + 1], sh = (a - d) / (2 * (a - 2 * b + d) || 1);
-    return sr / (best + sh);
-  }
-  $('#tnGo').onclick = async () => {
-    if (tn) { tn.stream.getTracks().forEach(t => t.stop()); clearInterval(tn.timer); tn = null; $('#tnGo').textContent = '🎤 Включить микрофон'; $('#tnNote').textContent = '—'; return; }
+  // конвертер: lamejs лежит у нас же (без CDN, чтобы не зависеть от блокировок)
+  let cvKbps = 192, cvOut = null, lameP = null;
+  const loadLame = () => lameP || (lameP = new Promise((res, rej) => { if (window.lamejs) return res(); const sc = document.createElement('script'); sc.src = 'tools/lame.min.js?v=1'; sc.onload = () => window.lamejs ? res() : rej(); sc.onerror = rej; document.head.appendChild(sc); }).catch(e => { lameP = null; throw e; }));
+  $('#cvKbps').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; cvKbps = +b.dataset.k; document.querySelectorAll('#cvKbps button').forEach(x => x.classList.toggle('on', x === b)); };
+  const f16 = x => x <= -1 ? -32768 : x >= 1 ? 32767 : Math.round(x * 32767);
+  $('#cvFile').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return; cvOut = null; $('#cvSave').style.display = 'none';
+    const msg = $('#cvMsg'), bw = $('#cvBarW'), bar = $('#cvBar');
+    if (f.size > 120 * 1048576) { msg.textContent = 'Файл больше 120 МБ, возьми поменьше'; return; }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-      const c = ac(); if (c.state === 'suspended') c.resume();
-      const an = c.createAnalyser(); an.fftSize = 4096; c.createMediaStreamSource(stream).connect(an);
-      const buf = new Float32Array(an.fftSize); let sm = 0;
-      tn = { stream, timer: setInterval(() => {
-        an.getFloatTimeDomainData(buf); const f = pitch(buf, c.sampleRate);
-        if (f < 0) { $('#tnInfo').textContent = 'Слушаю…'; return; }
-        const m = 69 + 12 * Math.log2(f / 440), r = Math.round(m), cents = Math.round((m - r) * 100); sm = sm * 0.5 + cents * 0.5;
-        $('#tnNote').textContent = NN[((r % 12) + 12) % 12] + Math.floor(r / 12 - 1);
-        $('#tnNeedle').style.left = (50 + Math.max(-50, Math.min(50, sm))) + '%';
-        $('#tnInfo').textContent = Math.round(f) + ' Гц · ' + (Math.abs(cents) < 6 ? 'строй' : cents > 0 ? 'выше на ' + cents : 'ниже на ' + (-cents)) + ' центов';
-      }, 90) };
-      $('#tnGo').textContent = '■ Выключить микрофон';
-    } catch (e) { $('#tnInfo').textContent = 'Нет доступа к микрофону. Разреши его в настройках Telegram или браузера'; }
+      msg.textContent = 'Читаю файл…'; bw.style.display = 'block'; bar.style.width = '0';
+      const buf = await new Promise((res, rej) => { const C = window.AudioContext || window.webkitAudioContext, c = new C(); f.arrayBuffer().then(ab => c.decodeAudioData(ab, res, rej)); });
+      await loadLame();
+      const sr = buf.sampleRate, n = buf.length, nch = buf.numberOfChannels > 1 ? 2 : 1, A = buf.getChannelData(0), B = nch === 2 ? buf.getChannelData(1) : A;
+      const enc = new lamejs.Mp3Encoder(nch, sr, cvKbps), CH = 1152 * 40, parts = [];
+      msg.textContent = 'Кодирую в MP3…';
+      for (let s = 0; s < n; s += CH) {
+        const e2 = Math.min(n, s + CH), l = new Int16Array(e2 - s), r = nch === 2 ? new Int16Array(e2 - s) : null;
+        for (let i = s, k = 0; i < e2; i++, k++) { l[k] = f16(A[i]); if (r) r[k] = f16(B[i]); }
+        const o = nch === 2 ? enc.encodeBuffer(l, r) : enc.encodeBuffer(l); if (o.length) parts.push(o);
+        bar.style.width = Math.round(s / n * 100) + '%'; await new Promise(r2 => setTimeout(r2, 0));
+      }
+      const fin = enc.flush(); if (fin.length) parts.push(fin);
+      bar.style.width = '100%';
+      const name = (f.name.replace(/\.[^.]+$/, '') || 'audio') + '.mp3';
+      cvOut = new File(parts, name, { type: 'audio/mpeg' });
+      msg.textContent = 'Готово: ' + name + ' · ' + (cvOut.size / 1048576).toFixed(1) + ' МБ'; $('#cvSave').style.display = 'flex';
+    } catch (er) { msg.textContent = 'Не получилось прочитать этот файл. Попробуй WAV, MP3 или M4A'; bw.style.display = 'none'; }
+  };
+  $('#cvSave').onclick = async () => {
+    if (!cvOut) return;
+    try { if (navigator.canShare && navigator.canShare({ files: [cvOut] })) { await navigator.share({ files: [cvOut] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(cvOut); a.download = cvOut.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   };
   $('#tapPromo').onclick = e => { e.preventDefault(); try { if (window.Telegram && Telegram.WebApp && Telegram.WebApp.openLink) return Telegram.WebApp.openLink('https://tap-app.ru'); } catch (er) {} window.open('https://tap-app.ru', '_blank'); };
 })();
