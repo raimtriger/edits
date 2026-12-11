@@ -72,10 +72,10 @@ DEFAULT_STYLE, DEFAULT_FORMAT = "premiere_classic", "9x16"
 
 # ───────────────────────────── рендер ─────────────────────────────
 def _render_classic(*, cover, audio, out, start, dur, font_path, fmt, fields, lines):
-    """Существующая анимация «Премьера · классика», только вертикаль 1080x1920."""
+    """«Премьера · классика»: 9:16 — 1080x1920, 16:9 — 1920x1080."""
     from .cover_anim import render_cover_anim
     render_cover_anim(cover, audio, out, start, dur, title=fields.get("caption") or "ПРЕМЬЕРА", font_path=font_path,
-                      song=fields.get("title") or "", artist=fields.get("artist") or "")
+                      song=fields.get("title") or "", artist=fields.get("artist") or "", fmt=fmt)
 
 
 def _render_glow(*, cover, audio, out, start, dur, font_path, fmt, fields, lines):

@@ -59,7 +59,13 @@ def bump(t, c, w): return math.exp(-((t - c) / w) ** 2)
 
 def render_cover_anim(cover: str, audio: str, out: str, start: float, dur: float,
                       title: str = "ПРЕМЬЕРА", font_path: str | None = None, title_size: int = 92,
-                      seed: int = 7, song: str = "", artist: str = "") -> str:
+                      seed: int = 7, song: str = "", artist: str = "", fmt: dict | None = None) -> str:
+    global W, H
+    land = (fmt or {}).get("id") == "16x9"     # YouTube: 1920x1080, слева карточка, справа текст
+    W, H = (1920, 1080) if land else (1080, 1920)
+    CXC = W * 0.30 if land else W / 2
+    CXT = W * 0.70 if land else W / 2
+    TW = W * 0.40 if land else W * 0.86
     dur = float(max(8.0, min(30.0, dur)))
     N = int(FPS * dur)
     rng = np.random.default_rng(seed)
@@ -132,7 +138,7 @@ def render_cover_anim(cover: str, audio: str, out: str, start: float, dur: float
     title = (title or "").strip()[:24]
     size = title_size
     g1, w1 = glyphs(title, size, 6, (255, 255, 255, 255)) if title else ([], 0)
-    while w1 > W * 0.86 and size > 40:          # длинный текст — уменьшаем, чтобы влез
+    while w1 > TW and size > 40:          # длинный текст — уменьшаем, чтобы влез
         size -= 6
         g1, w1 = glyphs(title, size, 6, (255, 255, 255, 255))
     size_cap = int(size * 1.2) if g1 else 0       # на сколько ниже надписи встают название и артист
@@ -143,7 +149,7 @@ def render_cover_anim(cover: str, audio: str, out: str, start: float, dur: float
             return [], 0, size0
         sz = size0
         g, w = glyphs(text, sz, track, color)
-        while w > W * 0.84 and sz > minsize:
+        while w > TW * 0.98 and sz > minsize:
             sz -= 4
             g, w = glyphs(text, sz, track, color)
         return g, w, sz
@@ -162,7 +168,7 @@ def render_cover_anim(cover: str, audio: str, out: str, start: float, dur: float
         c[:] = c * (1 - s[..., 3:4]) + s[..., :3]
 
     def draw_text(canvas, items, total, cy, t0, stagger, d, t, out_k):
-        x0 = W / 2 - total / 2
+        x0 = CXT - total / 2
         for i, (a, gx) in enumerate(items):
             k = ease_out((t - t0 - i * stagger) / d)
             if k <= 0:
@@ -217,9 +223,12 @@ def render_cover_anim(cover: str, audio: str, out: str, start: float, dur: float
     def state(t):
         u = min(max(t / 3.8, 0), 1)
         k = 1 - (1 - u) ** 2.2
-        cx, cy, size = 540, lerp(990, 790, k), lerp(1750, 860, k)
-        rx, ry, rz = lerp(16, 0, k), lerp(-24, 0, k), lerp(-7, 0, k)
-        bl = 16 * (1 - ease_out(t / 1.3))
+        if land:
+            cx, cy, size = CXC, lerp(H * 0.54, H * 0.5, k), lerp(1250, 700, k)
+        else:
+            cx, cy, size = 540, lerp(990, 790, k), lerp(1300, 860, k)
+        rx, ry, rz = lerp(12, 0, k), lerp(-18, 0, k), lerp(-5, 0, k)
+        bl = 3.5 * (1 - ease_out(t / 0.6))
         kb = ease_io((t - 1.0) / 3.0)
         size *= 1 + 0.045 * kb * math.sin(TAU * t / 4.2)
         cx += 24 * kb * math.sin(TAU * t / 5.5 + 0.5)
@@ -241,7 +250,7 @@ def render_cover_anim(cover: str, audio: str, out: str, start: float, dur: float
             z += 0.25 * ease_in((t - (dur - 1.5)) / 1.5)
         ox = -55 * math.sin(TAU * t / 5.5 + 0.5) + 30 * math.sin(t * 0.25)
         oy = -35 * math.sin(TAU * t / 3.7) + 20 * math.cos(t * 0.2)
-        sc = (H / BG) * 1.15 * z
+        sc = (max(W, H) / BG) * 1.15 * z
         M = np.float32([[sc, 0, W / 2 - BG / 2 * sc + ox], [0, sc, H / 2 - BG / 2 * sc + oy]])
         canvas = cv2.warpAffine(bg, M, (W, H), borderMode=cv2.BORDER_REFLECT)
         pp = pulse(t)
@@ -264,10 +273,10 @@ def render_cover_anim(cover: str, audio: str, out: str, start: float, dur: float
         del layer, a, small
 
         out_k = ease_io((t - TO + 0.1) / 0.5)
+        ty = (H / 2 - 150) if land else (cy + size / 2 + 170)          # в 16:9 текст по центру справа
         if g1:
-            ty = cy + size / 2 + 170          # ниже, чем в v4
             draw_text(canvas, g1, w1, ty, TEXT_T0 - 0.05, stagger, 0.3, t, out_k)
-        y2 = (cy + size / 2 + 170 + (size_cap if g1 else 0))
+        y2 = ty + (size_cap if g1 else 0)
         if g2:
             draw_text(canvas, g2, w2, y2, TEXT_T0 + 0.45, max(0.03, stagger * 0.6), 0.3, t, out_k)
         if g3:
@@ -278,7 +287,7 @@ def render_cover_anim(cover: str, audio: str, out: str, start: float, dur: float
             canvas = 1 - (1 - canvas) * (1 - lk * 0.28 * np.float32([0.85, 0.95, 0.75]))
         canvas += particles(t) * (1 - ease_in((t - (dur - 1.2)) / 1.0))
         canvas *= vign
-        canvas *= (0.4 + 0.6 * min(1, t / 0.25)) * (1 - ease_io((t - (dur - 0.7)) / 0.7))
+        canvas *= (0.85 + 0.15 * min(1, t / 0.2)) * (1 - ease_io((t - (dur - 0.7)) / 0.7))
         canvas += rng.normal(0, 0.018, (H, W, 1)).astype(np.float32)
         return (np.clip(canvas, 0, 1) * 255).astype(np.uint8)
 
