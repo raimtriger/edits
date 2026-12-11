@@ -158,8 +158,13 @@ def render_cover_anim(cover: str, audio: str, out: str, start: float, dur: float
     g3, w3, sz3 = fit_line(artist, 44, 4, (214, 214, 220, 255))          # артист — чуть тише
 
     def blit(canvas, rgba, x, y, alpha):
+        fx, fy = x - math.floor(x), y - math.floor(y)
+        x, y = int(math.floor(x)), int(math.floor(y))
+        if fx > 0.02 or fy > 0.02:      # дробные координаты: сдвигаем букву субпиксельно, иначе текст шагает по целым пикселям
+            rgba = cv2.copyMakeBorder(rgba, 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0))
+            rgba = cv2.warpAffine(rgba, np.float32([[1, 0, fx], [0, 1, fy]]), (rgba.shape[1], rgba.shape[0]), flags=cv2.INTER_LINEAR, borderValue=0)
+            x, y = x - 1, y - 1
         h, w = rgba.shape[:2]
-        x, y = int(round(x)), int(round(y))
         x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + w, W), min(y + h, H)
         if x1 <= x0 or y1 <= y0:
             return
