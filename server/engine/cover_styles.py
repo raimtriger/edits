@@ -48,6 +48,10 @@ STYLES = [
      "desc": "Обложка влетает с 3D-поворотом, пульсирует под бит, надпись набирается по буквам, под ней название песни и артист.",
      "fields": ["caption", "title", "artist"], "needs_lines": False, "preview": None,
      "formats": {"9x16": "ready", "16x9": "ready", "1x1": "soon"}},
+    {"id": "premiere_side", "title": "Рядом", "tag": "Премьера",
+     "desc": "Как Классика, но обложка слева, а надпись, название и артист справа. Читается крупнее и не прячется под кнопками Reels.",
+     "fields": ["caption", "title", "artist"], "needs_lines": False, "preview": None,
+     "formats": {"9x16": "ready", "16x9": "ready", "1x1": "soon"}},
     {"id": "coin", "title": "Монета", "tag": "Релиз · 15 с",
      "desc": "Обложка влетает на весь экран и крутится монеткой, оборот — ровный металл с бликами. Стеклянный край, вспышки цвета обложки на ударах, название собирается из обрывков букв.",
      "fields": ["caption", "title", "artist"], "needs_lines": False, "preview": None,
@@ -78,6 +82,13 @@ def _render_classic(*, cover, audio, out, start, dur, font_path, fmt, fields, li
                       song=fields.get("title") or "", artist=fields.get("artist") or "", fmt=fmt)
 
 
+def _render_side(*, cover, audio, out, start, dur, font_path, fmt, fields, lines):
+    """«Рядом»: Классика, но обложка слева, надпись справа (9:16 и 16:9)."""
+    from .cover_anim import render_cover_anim
+    render_cover_anim(cover, audio, out, start, dur, title=fields.get("caption") or "ПРЕМЬЕРА", font_path=font_path,
+                      song=fields.get("title") or "", artist=fields.get("artist") or "", fmt=fmt, layout="side")
+
+
 def _render_glow(*, cover, audio, out, start, dur, font_path, fmt, fields, lines):
     """«Сияние»: 720x1280, до 15 с (размер фиксирован — как у референса и дешевле для слабого сервера)."""
     from . import cover_glow
@@ -102,6 +113,7 @@ def _render_karaoke(*, cover, audio, out, start, dur, font_path, fmt, fields, li
 # id стиля -> функция рендера по контракту из шапки файла. Новые анимации добавлять сюда.
 RENDERERS = {
     "premiere_classic": _render_classic,
+    "premiere_side": _render_side,
     "glow": _render_glow,
     "coin": _render_coin,
     "premiere_karaoke": _render_karaoke,

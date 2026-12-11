@@ -59,13 +59,14 @@ def bump(t, c, w): return math.exp(-((t - c) / w) ** 2)
 
 def render_cover_anim(cover: str, audio: str, out: str, start: float, dur: float,
                       title: str = "ПРЕМЬЕРА", font_path: str | None = None, title_size: int = 92,
-                      seed: int = 7, song: str = "", artist: str = "", fmt: dict | None = None) -> str:
+                      seed: int = 7, song: str = "", artist: str = "", fmt: dict | None = None, layout: str = "stack") -> str:
     global W, H
     land = (fmt or {}).get("id") == "16x9"     # YouTube: 1920x1080, слева карточка, справа текст
     W, H = (1920, 1080) if land else (1080, 1920)
-    CXC = W * 0.30 if land else W / 2
-    CXT = W * 0.70 if land else W / 2
-    TW = W * 0.40 if land else W * 0.86
+    side = layout == "side" and not land        # вертикаль, но обложка слева, надпись справа
+    CXC = W * 0.30 if land else (W * 0.31 if side else W / 2)
+    CXT = W * 0.70 if land else (W * 0.69 if side else W / 2)
+    TW = W * 0.40 if (land or side) else W * 0.86
     dur = float(max(8.0, min(30.0, dur)))
     N = int(FPS * dur)
     rng = np.random.default_rng(seed)
@@ -154,8 +155,8 @@ def render_cover_anim(cover: str, audio: str, out: str, start: float, dur: float
             g, w = glyphs(text, sz, track, color)
         return g, w, sz
 
-    g2, w2, sz2 = fit_line(song, 62, 3, (255, 255, 255, 255))            # название песни
-    g3, w3, sz3 = fit_line(artist, 44, 4, (214, 214, 220, 255))          # артист — чуть тише
+    g2, w2, sz2 = fit_line(song, 48 if side else 62, 3, (255, 255, 255, 255))            # название песни
+    g3, w3, sz3 = fit_line(artist, 34 if side else 44, 4, (214, 214, 220, 255))          # артист — чуть тише
 
     def blit(canvas, rgba, x, y, alpha):
         fx, fy = x - math.floor(x), y - math.floor(y)
@@ -228,7 +229,9 @@ def render_cover_anim(cover: str, audio: str, out: str, start: float, dur: float
     def state(t):
         u = min(max(t / 3.8, 0), 1)
         k = 1 - (1 - u) ** 2.2
-        if land:
+        if side:
+            cx, cy, size = CXC, lerp(H * 0.55, H * 0.51, k), lerp(1150, 370, k)
+        elif land:
             cx, cy, size = CXC, lerp(H * 0.54, H * 0.5, k), lerp(1250, 700, k)
         else:
             cx, cy, size = 540, lerp(990, 790, k), lerp(1300, 860, k)
@@ -269,7 +272,7 @@ def render_cover_anim(cover: str, audio: str, out: str, start: float, dur: float
             layer = cv2.GaussianBlur(layer, (0, 0), bl)
         # текст лежит под карточкой: при наезде буквы остаются за ней
         out_k = ease_io((t - TO + 0.1) / 0.5)
-        ty = (H / 2 - 150) if land else (cy + size / 2 + 170)          # в 16:9 текст по центру справа
+        ty = (H / 2 - 150) if land else ((H * 0.51 - 95) if side else (cy + size / 2 + 170))          # в 16:9 текст по центру справа
         if g1:
             draw_text(canvas, g1, w1, ty, TEXT_T0 - 0.05, stagger, 0.3, t, out_k)
         y2 = ty + (size_cap if g1 else 0)

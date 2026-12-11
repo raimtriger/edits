@@ -1799,6 +1799,7 @@ $('#render').onclick = () => renderEdit().catch(err => {
   /* примеры: реальные рендеры (без звука, ~8 с), чтобы человек видел, что получит. Обложка и текст в примере — демонстрационные */
   const COVER_PV = {
     premiere_classic: { '9x16': 'previews/classic_9x16.mp4', '16x9': 'previews/classic_16x9.mp4' },
+    premiere_side: { '9x16': 'previews/side_9x16.mp4', '16x9': 'previews/side_16x9.mp4' },
     coin: { '9x16': 'previews/coin_9x16.mp4', '16x9': 'previews/coin_16x9.mp4' },
     premiere_karaoke: { '9x16': 'previews/kar_9x16.mp4', '16x9': 'previews/kar_16x9.mp4' } };
   const pvSrc = (sid, fid, fb) => ((COVER_PV[sid] && COVER_PV[sid][fid]) || (typeof fb === 'string' ? fb : null));
